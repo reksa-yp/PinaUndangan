@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PinaUndangan</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div><h1>PinaUndangan</h1><p id="who">Undangan digital untuk semua acara</p></div>
+<div class="bar" id="nav" hidden><button class="line" id="navU">Undangan</button><button class="line" id="navA" hidden>Kelola pengguna</button><button class="line" id="out">Keluar</button></div></header>
+<p class="note" id="demo" hidden>Mode demo: data hanya tersimpan di browser ini, dan link tamu hanya bisa dibuka di browser ini. Isi js/config.js untuk dipakai sungguhan (lihat README).</p>
+<p class="note" id="msg" role="status" hidden></p>
+
+<section class="page" id="auth" hidden>
+<div id="demoBox" hidden><div class="bar"><button id="dA">Coba sebagai Admin</button><button class="line" id="dU">Coba sebagai Pengguna</button></div></div>
+<form id="login" hidden><fieldset><legend>Masuk atau daftar</legend>
+<label for="lnama">Nama (hanya untuk daftar)</label><input id="lnama" maxlength="80" autocomplete="name">
+<label for="email">Email</label><input id="email" type="email" required autocomplete="email">
+<label for="pass">Kata sandi (min. 8 karakter)</label><input id="pass" type="password" required minlength="8" autocomplete="current-password">
+<div class="bar"><button>Masuk</button><button type="button" class="line" id="reg">Daftar akun baru</button></div></fieldset></form>
+</section>
+
+<section class="page" id="dash" hidden><div class="bar"><button id="baru">Buat undangan</button></div><div id="daftar"></div><div id="ucapan"></div></section>
+<section class="page" id="admin" hidden><h2>Pengguna</h2><div id="users"></div></section>
+
+<main id="editor" hidden>
+<div>
+<fieldset><legend>Jenis &amp; tampilan</legend><label for="slug">Alamat undangan (huruf kecil, angka, tanda hubung)</label><input id="slug" maxlength="60" placeholder="khitan-fulan"><div class="g">
+<div><label for="jenis">Jenis acara</label><select id="jenis"></select></div>
+<div><label for="tema">Warna</label><select id="tema"><option value="emas">Krem emas</option><option value="hijau">Hijau</option><option value="biru">Biru</option><option value="pink">Merah muda</option><option value="malam">Malam</option></select></div>
+<div><label for="zona">Zona waktu</label><select id="zona"><option>WIB</option><option>WITA</option><option>WIT</option></select></div></div>
+<small>Mengganti jenis acara akan mengisi ulang judul, teks, dan nama sesi dengan contoh.</small></fieldset>
+<fieldset><legend>Isi undangan</legend>
+<label for="judul">Judul</label><input id="judul">
+<label for="nama">Nama utama (pengantin, anak, atau nama acara)</label><input id="nama">
+<label for="detail">Keterangan (nama orang tua, putra ke-, dll.)</label><textarea id="detail" rows="3"></textarea>
+<label for="pembuka">Kalimat pembuka</label><textarea id="pembuka" rows="4"></textarea>
+<label for="penutup">Kalimat penutup</label><textarea id="penutup" rows="3"></textarea>
+<label for="pengundang">Yang mengundang</label><input id="pengundang"></fieldset>
+<fieldset><legend>Waktu &amp; tempat</legend><div id="acara"></div><div class="bar"><button class="line" id="addA">Tambah sesi acara</button></div></fieldset>
+<fieldset><legend>Foto &amp; musik</legend>
+<label for="foto">Foto utama</label><input type="file" id="foto" accept="image/*">
+<label for="galeri">Galeri (maks. 8 foto)</label><input type="file" id="galeri" accept="image/*" multiple>
+<label for="musik">Musik MP3 (maks. 4 MB)</label><input type="file" id="musik" accept="audio/*">
+<div class="bar"><button class="line" id="clr">Hapus foto &amp; musik</button></div><small id="media"></small></fieldset>
+<fieldset><legend>Amplop digital (opsional)</legend><div id="rek"></div><div class="bar"><button class="line" id="addR">Tambah rekening / e-wallet</button></div>
+<label for="alamatKado">Alamat kirim kado</label><textarea id="alamatKado" rows="2"></textarea></fieldset>
+<fieldset><legend>Simpan &amp; bagikan</legend><div class="bar"><button id="save">Simpan</button><button class="line" id="back">Kembali</button></div><small id="status" role="status"></small></fieldset>
+<fieldset><legend>Link per tamu</legend>
+<label for="tamu">Nama tamu, satu per baris. Boleh tambah nomor WA: Nama, 628xxx</label><textarea id="tamu" rows="4"></textarea>
+<div id="links"></div></fieldset>
+</div>
+<aside><iframe id="pv" title="Pratinjau undangan"></iframe></aside>
+</main>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
