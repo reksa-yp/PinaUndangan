@@ -1,0 +1,100 @@
+/* Tampilan berhias dan animasi halaman tamu */
+.hias .wrap{position:relative;overflow:clip;isolation:isolate;background:linear-gradient(var(--bg),color-mix(in srgb,var(--a2) 55%,var(--bg)))}
+.hias section{position:relative;z-index:1;padding:44px 22px}
+.hias h2{font-size:29px}
+
+.latar{position:fixed;inset:0;max-width:480px;margin:auto;pointer-events:none;z-index:0;overflow:hidden}
+.latar img{position:absolute;max-width:none}
+.latar .ls{width:62%;bottom:4%;opacity:.28}.latar .ls.ki{left:-12%}.latar .ls.ka{right:-12%;transform:scaleX(-1)}
+.latar .lk{width:58%;top:-2%;opacity:.45;transform-origin:0 0;animation:angin 6s ease-in-out infinite alternate}.latar .lk.ki{left:0}.latar .lk.ka{right:0;transform:scaleX(-1);transform-origin:50% 0}
+.latar .lb{width:130%;left:-15%;bottom:-3%;opacity:.55}
+@keyframes angin{from{rotate:-1.5deg}to{rotate:2.5deg}}
+
+/* sampul */
+.hias .cover{transition:opacity .7s ease,visibility .7s,scale .7s ease;overflow:hidden;background:var(--bg)}
+.hias .cover.open{transform:none;opacity:0;scale:1.15}
+.cover>img{position:absolute;pointer-events:none;max-width:none}
+.cover>.pohon{width:66%;top:0;animation:angin 5s ease-in-out infinite alternate}.cover>.pohon.ki{left:0;transform-origin:0 0}.cover>.pohon.ka{right:0;transform:scaleX(-1)}
+.cover>.kebun{width:140%;left:-20%;bottom:-2%;z-index:2;animation:naikKebun 1.4s ease both}
+.hias .frame{position:relative;z-index:1;margin:auto;max-height:100%;padding:44px 20px 40px;gap:9px;border-radius:180px 180px 28px 28px;box-shadow:0 14px 40px rgba(80,40,40,.18)}
+.hias .frame .photo{width:140px;height:140px}
+
+/* adegan pembuka */
+.hias section.panggung{height:100vh;height:100svh;min-height:600px;padding:0;overflow:hidden}
+.panggung>img{position:absolute;max-width:none;pointer-events:none;opacity:0}
+.panggung .gedung{width:64%;bottom:9%}.panggung .gedung.ki{left:-10%}.panggung .gedung.ka{right:-10%;transform:scaleX(-1)}
+.panggung .mark{width:88%;left:6%;bottom:8%}
+.panggung .kebun{width:145%;left:-22%;bottom:-1%;z-index:3}
+.panggung .pohon{width:64%;top:0;z-index:4}.panggung .pohon.ki{left:0;transform-origin:0 0}.panggung .pohon.ka{right:0;transform:scaleX(-1)}
+.lengkung{position:absolute;left:9%;right:9%;top:9%;bottom:19%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px 16px;
+  background:color-mix(in srgb,var(--card) 88%,transparent);border:2px solid var(--a);border-radius:50% 50% 50% 50%/22% 22% 22% 22%;box-shadow:0 0 0 7px color-mix(in srgb,var(--card) 60%,transparent),0 0 0 8px var(--a);opacity:0}
+.lengkung .names{font-size:52px}.lengkung .photo{width:128px;height:128px}
+.buka .panggung .pohon{animation:sibak 1.8s cubic-bezier(.6,0,.2,1) both,angin 6s 1.8s ease-in-out infinite alternate}
+.buka .panggung .gedung.ki{animation:dariKiri 1.4s .9s ease both}.buka .panggung .gedung.ka{animation:dariKanan 1.4s .9s ease both}
+.buka .panggung .kebun{animation:naikKebun 1.3s 1.6s ease both}
+.buka .panggung .mark{animation:naikMark 1.5s 2.2s cubic-bezier(.2,.8,.3,1) both}
+.buka .lengkung{animation:bingkai 1.2s 3.1s cubic-bezier(.2,.9,.3,1.15) both}
+.buka .muncul{animation:besar 1s ease both}
+.panggung .muncul{opacity:0}.buka .panggung .muncul{opacity:1}
+@keyframes sibak{from{opacity:1;scale:2.7}to{opacity:1;scale:1}}
+@keyframes dariKiri{from{opacity:0;translate:-90% 0}to{opacity:.75;translate:0}}
+@keyframes dariKanan{from{opacity:0;translate:90% 0}to{opacity:.75;translate:0}}
+@keyframes naikKebun{from{opacity:0;translate:0 100%}to{opacity:1;translate:0}}
+@keyframes naikMark{from{opacity:0;translate:0 70%}to{opacity:1;translate:0}}
+@keyframes bingkai{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+@keyframes besar{from{opacity:0;scale:.4}}
+@keyframes masuk{from{opacity:0;translate:0 24px}}
+.masuk{animation:masuk .9s ease both}
+#buka{animation:masuk .9s ease both,denyut 1.8s 2s infinite}
+@keyframes denyut{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a) 60%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+
+/* kartu lengkung */
+.gerbang,.card.gerbang{position:relative;background:var(--card);border:2px solid var(--a);outline:9px solid color-mix(in srgb,var(--a) 45%,var(--bg));border-radius:190px 190px 20px 20px;padding:74px 20px 120px;margin:0 3px;box-shadow:0 12px 34px rgba(70,35,35,.18)}
+.jadwal .card.gerbang{margin-top:38px}
+.gerbang>.alas{position:absolute;left:-4%;width:108%;max-width:none;bottom:-12px;pointer-events:none}
+.gerbang .card{border-color:var(--a)}
+
+.hias section.warna{background:color-mix(in srgb,var(--a) 82%,#fff);color:var(--on)}
+.warna>h2,.warna>p{color:var(--on)!important}
+.warna .card{color:var(--ink);border:2px solid var(--a2)}
+.warna .count div{background:var(--card);color:var(--a)}
+.hitung h2{font:44px 'Great Vibes',cursive}
+
+.hias .gal{grid-template-columns:1fr;gap:14px}
+.hias .gal img{aspect-ratio:auto;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+
+/* kupu-kupu */
+.kupu{position:absolute;width:38px;z-index:5;pointer-events:none;animation:terbang 7s ease-in-out infinite alternate}
+.kupu svg{display:block;width:100%;overflow:visible}
+.sayap{transform-origin:30px 24px;animation:kepak .36s ease-in-out infinite alternate}
+@keyframes kepak{to{transform:scaleX(.25)}}
+@keyframes terbang{33%{translate:22px -30px;rotate:14deg}66%{translate:-16px -12px;rotate:-10deg}to{translate:12px 22px;rotate:8deg}}
+.k1{left:6%;top:58%}.k2{right:7%;top:36%;width:30px;animation-duration:9s}.k3{left:16%;top:17%;width:26px;animation-duration:6s}
+.k4{left:4px;top:64px}.k5{right:4px;top:96px;width:30px;animation-duration:8s}
+.panggung .kupu{opacity:0}.buka .panggung .kupu{animation:terbang 7s 3s ease-in-out infinite alternate,besar 1s 3s both;opacity:1}
+
+/* kelopak */
+.latar~section .reveal{transition:opacity .9s ease,translate .9s cubic-bezier(.2,.7,.2,1),scale .9s cubic-bezier(.2,.8,.3,1.2)}
+.buka .reveal:not(.tampil){opacity:0}
+.reveal.naik:not(.tampil){translate:0 70px}.reveal.turun:not(.tampil){translate:0 -34px}
+.reveal.zoom:not(.tampil){scale:.55}.reveal.kiri:not(.tampil){translate:-60px 0}.reveal.kanan:not(.tampil){translate:60px 0}
+
+/* menu dan tombol melayang */
+.menu{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;z-index:15;display:flex;justify-content:space-around;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.15);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));translate:0 110%;transition:translate .6s ease}
+.menu button,#auto{width:40px;height:40px;border:0;border-radius:50%;background:var(--a);color:var(--on);cursor:pointer;display:grid;place-items:center;font-size:20px}
+.menu svg{width:20px;height:20px}
+#auto{position:fixed;z-index:15;right:max(14px,calc(50vw - 226px));bottom:calc(124px + env(safe-area-inset-bottom,0px));opacity:0;pointer-events:none}
+.hias #mus{right:max(14px,calc(50vw - 226px));bottom:calc(72px + env(safe-area-inset-bottom,0px));width:40px;height:40px}
+.buka .menu{translate:0;transition-delay:5s}.buka #auto{opacity:1;pointer-events:auto}
+.diam .menu{transition-delay:0s}
+#auto.on{animation:denyut 1.4s infinite}
+#mus.putar{animation:putar 3s linear infinite}
+@keyframes putar{to{rotate:360deg}}
+.hias section:last-child{padding-bottom:150px}
+
+/* pratinjau yang sudah terbuka tidak mengulang adegan */
+.diam .panggung>img,.diam .lengkung,.diam .muncul{animation-duration:0s!important;animation-delay:0s!important}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important}
+}
