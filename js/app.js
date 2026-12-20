@@ -96,12 +96,16 @@ async function shrink(f,max){
   const s = Math.min(1,max/Math.max(img.width,img.height)), c = document.createElement('canvas');
   c.width = img.width*s; c.height = img.height*s;
   const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.8);
+  const blob = await new Promise(ok => c.toBlob(ok,'image/jpeg',.82));
+  return new File([blob], 'foto.jpg', {type:'image/jpeg'});
 }
-const fail = ()=> $('status').textContent = $('media').textContent = 'File tidak bisa dibaca. Coba format JPG, PNG, atau MP3.';
-$('foto').onchange = async e=>{ try{ if(e.target.files[0]){ D.foto = await shrink(e.target.files[0],800); media(); update(); } }catch(x){fail()} };
-$('galeri').onchange = async e=>{ try{ D.galeri = await Promise.all([...e.target.files].slice(0,8).map(f=>shrink(f,1000))); media(); update(); }catch(x){fail()} };
-$('musik').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; if(f.size>2*1048576){ $('media').textContent='Musik lebih dari 2 MB. Potong dulu agar undangan cepat dibuka.'; return; } D.musik = await read(f); media(); update(); };
+const sibuk = t => $('media').textContent = t;
+const gagal = e => { $('media').textContent = e?.message || 'File tidak bisa dibaca. Coba format JPG, PNG, atau MP3.'; };
+$('foto').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ sibuk('Mengunggah foto…'); D.foto = await Store.upload(await shrink(f,900),'foto'); media(); update(); }catch(x){gagal(x)} };
+$('galeri').onchange = async e=>{ const fs = [...e.target.files].slice(0,12); if(!fs.length) return; try{ sibuk('Mengunggah '+fs.length+' foto…'); D.galeri = await Promise.all(fs.map(async f=>Store.upload(await shrink(f,1200),'foto'))); media(); update(); }catch(x){gagal(x)} };
+$('musik').onchange = async e=>{ const f = e.target.files[0]; if(!f) return;
+  if (f.size > 15*1048576) return gagal({message:'Musik lebih dari 15 MB. Kecilkan dulu agar undangan cepat dibuka.'});
+  try{ sibuk('Mengunggah musik…'); D.musik = await Store.upload(f,'musik'); media(); update(); }catch(x){gagal(x)} };
 $('clr').onclick = ()=>{ D.foto=''; D.galeri=[]; D.musik=''; ['foto','galeri','musik'].forEach(i=>$(i).value=''); media(); update(); };
 $('save').onclick = coba(async ()=>{
   if (!/^[a-z0-9-]{3,60}$/.test(cur.slug)) throw new Error('Alamat undangan minimal 3 karakter.');

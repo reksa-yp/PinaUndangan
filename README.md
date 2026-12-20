@@ -27,7 +27,7 @@ Selama `js/config.js` kosong, aplikasi memakai data di browser saja. Link tamu t
 
 Kunci anon memang boleh publik; aksesnya dibatasi aturan di database. Jangan pernah memasukkan kunci `service_role`.
 
-Foto dan musik disimpan di database (musik maks. 2 MB), jadi perhatikan kuota project Supabase Anda.
+Foto dan musik disimpan di Supabase Storage (musik maks. 15 MB, jatah gratis 1 GB). Jalankan juga `supabase/storage.sql` di SQL Editor, sekali saja. Di mode demo file dibatasi 2 MB.
 
 ## Link tamu
 `u.html?u=alamat-undangan&to=Nama+Tamu` (dibuat otomatis di editor).

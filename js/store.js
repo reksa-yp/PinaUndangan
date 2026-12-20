@@ -36,6 +36,10 @@
         put(d); return row.id;
       },
       async remove(id) { const d = load(); d.undangan = d.undangan.filter(x => x.id !== id); d.ucapan = d.ucapan.filter(x => x.undangan_id !== id); put(d); },
+      async upload(file, jenis) {
+        if (file.size > 2*1048576) throw new Error('Mode demo hanya menerima file sampai 2 MB. Pasang Supabase untuk file lebih besar.');
+        return await new Promise((ok,no)=>{ const r = new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(file); });
+      },
       async users() { return load().users; },
       async setUser(id, patch) { const d = load(); Object.assign(d.users.find(u => u.id === id), patch); put(d); },
       async ucapanList(id) { return load().ucapan.filter(x => x.undangan_id === id).reverse(); },
@@ -78,6 +82,15 @@
       return cek(await q.select('id').single()).id;
     },
     async remove(id) { cek(await sb.from('undangan').delete().eq('id', id).select('id').single()); },
+    async upload(file, jenis) {
+      const {data:{session}} = await sb.auth.getSession();
+      if (!session) throw new Error('Sesi habis. Masuk lagi.');
+      const ext = (file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] || (jenis === 'musik' ? 'mp3' : 'jpg')).toLowerCase();
+      const path = session.user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      const {error} = await sb.storage.from('media').upload(path, file, {contentType:file.type, cacheControl:'31536000'});
+      if (error) throw new Error(/bucket not found/i.test(error.message) ? 'Tempat file belum dibuat. Jalankan supabase/storage.sql di SQL Editor.' : /size|exceeded/i.test(error.message) ? 'File terlalu besar (maksimal 15 MB).' : /row-level|policy|not allowed/i.test(error.message) ? 'Tidak diizinkan mengunggah. Pastikan akun Anda sudah aktif.' : error.message);
+      return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+    },
     async users() { return cek(await sb.from('profiles').select('*').order('created_at')); },
     async setUser(id, patch) { cek(await sb.from('profiles').update(patch).eq('id', id).select('id').single()); },
     async ucapanList(id) { return cek(await sb.from('ucapan').select('*').eq('undangan_id', id).order('id', {ascending:false})); },
