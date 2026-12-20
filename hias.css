@@ -108,11 +108,11 @@
 .hias .frame{padding-top:62px}
 
 /* judul acara di atas pita berwarna aksen tema, agar terbaca di atas dedaunan */
-.judul{display:inline-block;max-width:100%;padding:.1em 1.45em .2em;background:linear-gradient(var(--a),color-mix(in srgb,var(--a) 80%,#000));color:var(--on);text-shadow:none;
-  clip-path:polygon(0 0,100% 0,calc(100% - .5em) 50%,100% 100%,0 100%,.5em 50%)}
-.hias .frame .judul{font-size:30px}
-.hias .lengkung .judul{font-size:32px;padding-left:1.2em;padding-right:1.2em}
+.judul{display:inline-block;max-width:100%;padding:.04em 1em .13em;background:linear-gradient(var(--a),color-mix(in srgb,var(--a) 80%,#000));color:var(--on);text-shadow:none;
+  clip-path:polygon(0 0,100% 0,calc(100% - .42em) 50%,100% 100%,0 100%,.42em 50%)}
+.hias .frame .judul{font-size:25px}
+.hias .lengkung .judul{font-size:26px}
 .hias .lengkung{padding-top:max(120px,17svh)}
 
 /* urutan: bingkai, pohon, pita (pita paling depan) */
-.panggung .pita{position:absolute;left:50%;top:calc(9% + 58px);translate:-50% 0;z-index:6;width:max-content;max-width:94%}
+.panggung .pita{font-size:26px;position:absolute;left:50%;top:calc(9% + 58px);translate:-50% 0;z-index:6;width:max-content;max-width:94%}
