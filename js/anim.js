@@ -134,6 +134,8 @@ window.animasi = D => {
   const lengkungan = hero.querySelector('.lengkung');
   lengkungan.append(...isi);
   isi.forEach((el,i) => { el.classList.add('muncul'); el.style.animationDelay = 3.9+i*.3+'s'; });
+  const pita = isi.find(e => e.classList.contains('judul'));
+  if (pita) { pita.classList.add('pita'); hero.append(pita); }
 
   // bagian lain: kartu lengkung berbunga atau bidang warna
   const menu = [['atas',hero]];
