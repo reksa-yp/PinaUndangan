@@ -1,6 +1,15 @@
 /* Dashboard, editor, dan panel admin. */
 const salam = 'Assalamu’alaikum Warahmatullahi Wabarakatuh.\n\n';
 const tutup = 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.\n\nWassalamu’alaikum Warahmatullahi Wabarakatuh.';
+const SAPA = 'Assalamu’alaikum Warahmatullahi Wabarakatuh.\n\nKepada Yth. Bapak/Ibu/Saudara/i {tamu},\n\nTanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk hadir serta memberikan doa restu pada acara ';
+const SALAM = '\n\nWassalamu’alaikum Warahmatullahi Wabarakatuh.\nHormat kami,\n{pengundang}';
+const PESAN = {
+  nikah: SAPA+'pernikahan kami:\n\n{nama}\n\nBerikut tautan undangan kami untuk info lengkap acara:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir di momen bahagia ini.'+SALAM,
+  khitan: SAPA+'khitanan putra kami:\n\n{nama}\n\nBerikut tautan undangan kami untuk info lengkap acara:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'+SALAM,
+  aqiqah: SAPA+'aqiqah anak kami:\n\n{nama}\n\nBerikut tautan undangan kami untuk info lengkap acara:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'+SALAM,
+  ultah: 'Halo {tamu}!\n\nKami mengundang kamu ke acara ulang tahun {nama}.\nInfo lengkap acara ada di sini:\n{link}\n\nDitunggu kehadirannya ya.\nSalam,\n{pengundang}',
+  lain: 'Kepada Yth. Bapak/Ibu/Saudara/i {tamu},\n\nDengan hormat, kami mengundang Anda untuk hadir pada acara {judul} {nama}.\nInfo lengkap acara:\n{link}\n\nTerima kasih atas kehadiran dan doa restunya.\nHormat kami,\n{pengundang}'
+};
 const P = {
  khitan:['Khitan','Walimatul Khitan','Muhammad Fulan','Putra pertama dari\nBapak ... & Ibu ...',salam+'Dengan memohon rahmat Allah SWT, kami bermaksud menyelenggarakan syukuran khitanan putra kami:',['Syukuran Khitan'],'hijau'],
  nikah:['Pernikahan','The Wedding of','Andi & Sari','Andi, putra Bapak ... & Ibu ...\n\ndengan\n\nSari, putri Bapak ... & Ibu ...',salam+'Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan pernikahan putra-putri kami:',['Akad Nikah','Resepsi'],'emas'],
@@ -8,7 +17,7 @@ const P = {
  ultah:['Ulang tahun','Undangan Ulang Tahun','Alya','Ulang tahun ke-5','Halo! Yuk datang dan rayakan hari bahagia ini bersama kami.',['Pesta Ulang Tahun'],'pink'],
  lain:['Acara lain','Undangan','Tasyakuran Keluarga','','Dengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk hadir pada acara kami.',['Acara'],'emas']
 };
-const F = ['jenis','tema','zona','judul','nama','detail','pembuka','penutup','pengundang','alamatKado'];
+const F = ['pesanWA','jenis','tema','zona','judul','nama','detail','pembuka','penutup','pengundang','alamatKado'];
 const $ = id => document.getElementById(id);
 const future = n => new Date(Date.now()+n*864e5).toLocaleDateString('en-CA');
 const sesi = n => ({nama:n,tanggal:future(30),mulai:'09:00',selesai:'',tempat:'Kediaman Keluarga',alamat:'',maps:''});
@@ -16,7 +25,7 @@ function preset(k, old={}){
   const p = P[k];
   return {jenis:k,tema:p[6],zona:old.zona||'WIB',judul:p[1],nama:p[2],detail:p[3],pembuka:p[4],
     penutup: (k==='ultah'||k==='lain') ? 'Kehadiran Anda sangat kami nantikan. Terima kasih.' : tutup,
-    pengundang:old.pengundang||'Keluarga Besar ...',acara:p[5].map(sesi),foto:old.foto||'',galeri:old.galeri||[],musik:old.musik||'',
+    pengundang:old.pengundang||'Keluarga Besar ...',pesanWA:PESAN[k],acara:p[5].map(sesi),foto:old.foto||'',galeri:old.galeri||[],musik:old.musik||'',
     rekening:old.rekening||[],alamatKado:old.alamatKado||''};
 }
 let D, cur, me, dirty = false, t;
@@ -122,7 +131,7 @@ function links(){
     const m = line.match(/^(.*?)(?:,\s*(\+?[\d\s-]{9,}))?$/);
     const nama = m[1], no = (m[2]||'').replace(/\D/g,'').replace(/^0/,'62');
     const u = link(cur.slug); if (nama) u.searchParams.set('to',nama);
-    const msg = `${nama?`Kepada Yth. ${nama}\n\n`:''}Kami mengundang Anda ke acara ${D.judul} ${D.nama}. Detail undangan:\n${u}\n\nTerima kasih.`;
+    const msg = (D.pesanWA || PESAN[D.jenis]).replace(/\{(tamu|nama|judul|pengundang|link)\}/g, (_, k) => ({tamu:nama, nama:D.nama, judul:D.judul, pengundang:D.pengundang, link:String(u)})[k]).replace(/ +([,.:])/g,'$1').replace(/Saudara\/i,/,'Saudara/i,');
     const row = document.createElement('div'); row.className='link';
     row.innerHTML = `<span><b>${esc(nama||'Link umum')}</b><br>${esc(u)}</span><button class="line">Salin</button><a target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(msg)}">Kirim WA</a>`;
     const b = row.querySelector('button'); b.onclick = ()=> navigator.clipboard.writeText(msg).then(()=>b.textContent='Tersalin').catch(()=>b.textContent='Gagal salin');
