@@ -10,7 +10,7 @@
     const contoh = (owner, slug, judul, nama, n) => ({id:'c-'+slug, owner, slug, created_at:new Date().toISOString(), data:{jenis:'lain', judul, nama, tema:'emas', zona:'WIB', acara:[{nama:'Acara', tanggal:tgl(n), mulai:'09:00'}], galeri:[]}});
     const BUKTI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="#f3f6f4"/><rect x="20" y="24" width="200" height="60" rx="10" fill="#17402f"/><text x="120" y="62" font-size="18" fill="#fff" text-anchor="middle" font-family="sans-serif">Bukti contoh</text><text x="120" y="150" font-size="30" text-anchor="middle" font-family="sans-serif">Rp25.000</text><text x="120" y="190" font-size="15" fill="#5c665f" text-anchor="middle" font-family="sans-serif">Berhasil</text></svg>');
     const awal = () => ({
-      me: null, ucapan: [], set: {harga:25000, saweria_url:'https://saweria.co/contoh', petunjuk:'Tulis email akun Anda di kolom pesan Saweria.'},
+      me: null, ucapan: [], set: {harga:25000, saweria_url:'https://saweria.co/reksayp', petunjuk:'Tulis email akun Anda di kolom pesan Saweria.'},
       bayar: [{id:'b1', user_id:'budi', jumlah:25000, bukti:BUKTI, status:'menunggu', catatan:null, created_at:new Date().toISOString()}],
       undangan: [contoh('siti','nikah-andi-sari','The Wedding of','Andi & Sari',20), contoh('dewi','khitan-zaki','Walimatul Khitan','Zaki',-3), contoh('dewi','aqiqah-aisyah','Tasyakuran Aqiqah','Aisyah',-15), contoh('siti','ultah-alya','Ulang Tahun','Alya',-40)],
       users: [

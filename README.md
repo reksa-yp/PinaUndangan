@@ -44,7 +44,7 @@ Jalankan `supabase/bayar.sql` di SQL Editor (sekali saja, aman diulang). Alurnya
 
 Satu pembayaran memberi **1 undangan**. Pengguna yang jatahnya habis bisa membayar lagi untuk undangan tambahan, dan admin bisa menambah atau mengurangi jatah dari kartu pengguna. Menghapus undangan tidak mengembalikan jatah.
 
-Harga, link Saweria, dan petunjuk bayar diatur di console admin, bagian **Pengaturan pembayaran**. Foto bukti disimpan di bucket privat `bukti`, hanya bisa dilihat pemiliknya dan admin, dan ikut terhapus saat pengguna dihapus.
+Link Saweria awalnya `https://saweria.co/reksayp` (sama seperti PinaPos). Harga, link, dan petunjuk bayar bisa diubah di console admin, bagian **Pengaturan pembayaran**. Foto bukti disimpan di bucket privat `bukti`, hanya bisa dilihat pemiliknya dan admin, dan ikut terhapus saat pengguna dihapus.
 
 ## Aplikasi admin di Android
 

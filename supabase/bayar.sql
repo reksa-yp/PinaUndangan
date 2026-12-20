@@ -23,10 +23,11 @@ create policy und_tambah on public.undangan for insert to authenticated with che
 create table if not exists public.pengaturan (
   id int primary key default 1 check (id = 1),
   harga int not null default 25000 check (harga between 0 and 100000000),
-  saweria_url text not null default '' check (length(saweria_url) < 300),
+  saweria_url text not null default 'https://saweria.co/reksayp' check (length(saweria_url) < 300),
   petunjuk text not null default '' check (length(petunjuk) < 1000)
 );
 insert into public.pengaturan (id) values (1) on conflict (id) do nothing;
+update public.pengaturan set saweria_url = 'https://saweria.co/reksayp' where id = 1 and saweria_url = '';
 alter table public.pengaturan enable row level security;
 drop policy if exists set_baca on public.pengaturan;
 create policy set_baca on public.pengaturan for select to anon, authenticated using (true);
