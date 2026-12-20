@@ -4,11 +4,11 @@ const tutup = 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapa
 const SAPA = 'Assalamu’alaikum Warahmatullahi Wabarakatuh.\n\nKepada Yth. Bapak/Ibu/Saudara/i {tamu},\n\nTanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk hadir serta memberikan doa restu pada acara ';
 const SALAM = '\n\nWassalamu’alaikum Warahmatullahi Wabarakatuh.\nHormat kami,\n{pengundang}';
 const PESAN = {
-  nikah: SAPA+'pernikahan kami:\n\n{nama}\n\nBerikut tautan undangan kami untuk info lengkap acara:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir di momen bahagia ini.'+SALAM,
-  khitan: SAPA+'khitanan putra kami:\n\n{nama}\n\nBerikut tautan undangan kami untuk info lengkap acara:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'+SALAM,
-  aqiqah: SAPA+'aqiqah anak kami:\n\n{nama}\n\nBerikut tautan undangan kami untuk info lengkap acara:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'+SALAM,
-  ultah: 'Halo {tamu}!\n\nKami mengundang kamu ke acara ulang tahun {nama}.\nInfo lengkap acara ada di sini:\n{link}\n\nDitunggu kehadirannya ya.\nSalam,\n{pengundang}',
-  lain: 'Kepada Yth. Bapak/Ibu/Saudara/i {tamu},\n\nDengan hormat, kami mengundang Anda untuk hadir pada acara {judul} {nama}.\nInfo lengkap acara:\n{link}\n\nTerima kasih atas kehadiran dan doa restunya.\nHormat kami,\n{pengundang}'
+  nikah: SAPA+'pernikahan kami:\n\n{nama}\n\n{acara}\n\nBerikut tautan undangan kami untuk info lengkap:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir di momen bahagia ini.'+SALAM,
+  khitan: SAPA+'khitanan putra kami:\n\n{nama}\n\n{acara}\n\nBerikut tautan undangan kami untuk info lengkap:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'+SALAM,
+  aqiqah: SAPA+'aqiqah anak kami:\n\n{nama}\n\n{acara}\n\nBerikut tautan undangan kami untuk info lengkap:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'+SALAM,
+  ultah: 'Halo {tamu}!\n\nKami mengundang kamu ke acara ulang tahun {nama}.\n\n{acara}\n\nInfo lengkap acara ada di sini:\n{link}\n\nDitunggu kehadirannya ya.\nSalam,\n{pengundang}',
+  lain: 'Kepada Yth. Bapak/Ibu/Saudara/i {tamu},\n\nDengan hormat, kami mengundang Anda untuk hadir pada acara {judul} {nama}.\n\n{acara}\n\nInfo lengkap acara:\n{link}\n\nTerima kasih atas kehadiran dan doa restunya.\nHormat kami,\n{pengundang}'
 };
 const P = {
  khitan:['Khitan','Walimatul Khitan','Muhammad Fulan','Putra pertama dari\nBapak ... & Ibu ...',salam+'Dengan memohon rahmat Allah SWT, kami bermaksud menyelenggarakan syukuran khitanan putra kami:',['Syukuran Khitan'],'hijau'],
@@ -123,6 +123,18 @@ $('save').onclick = coba(async ()=>{
   finally { $('save').disabled = false; }
 });
 $('back').onclick = coba(async ()=>{ if (dirty && !yakin($('back'))) return; dirty = false; await dashboard(); });
+const hariTgl = d => d ? new Date(d+'T12:00:00Z').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}) : '';
+const jam = e => e.mulai ? 'Pukul '+e.mulai.replace(':','.')+' '+D.zona+(e.selesai ? ' - '+e.selesai.replace(':','.')+' '+D.zona : ' - selesai') : '';
+const tempat = e => [e.tempat, e.alamat].filter(Boolean).join(', ');
+const detailAcara = (e, judul) => [judul && e.nama, hariTgl(e.tanggal), jam(e), tempat(e), e.maps && 'Peta: '+e.maps].filter(Boolean).join('\n');
+const isiPesan = (tpl, nama, u) => {
+  const a = D.acara.filter(e => e.tanggal), e0 = a[0] || {};
+  const nilai = {tamu:nama, nama:D.nama, judul:D.judul, pengundang:D.pengundang, link:String(u),
+    tanggal:hariTgl(e0.tanggal), waktu:jam(e0), lokasi:tempat(e0), peta:e0.maps||'',
+    acara:a.map(e => detailAcara(e, a.length > 1)).join('\n\n')};
+  return tpl.replace(/\{(tamu|nama|judul|pengundang|link|tanggal|waktu|lokasi|peta|acara)\}/g, (_, k) => nilai[k])
+    .replace(/ +([,.:])/g,'$1').replace(/\n{3,}/g,'\n\n');
+};
 function links(){
   const box = $('links'); box.innerHTML = '';
   if (!cur.id || dirty) { box.innerHTML = '<small>Simpan undangan dulu untuk membuat link.</small>'; return; }
@@ -131,7 +143,7 @@ function links(){
     const m = line.match(/^(.*?)(?:,\s*(\+?[\d\s-]{9,}))?$/);
     const nama = m[1], no = (m[2]||'').replace(/\D/g,'').replace(/^0/,'62');
     const u = link(cur.slug); if (nama) u.searchParams.set('to',nama);
-    const msg = (D.pesanWA || PESAN[D.jenis]).replace(/\{(tamu|nama|judul|pengundang|link)\}/g, (_, k) => ({tamu:nama, nama:D.nama, judul:D.judul, pengundang:D.pengundang, link:String(u)})[k]).replace(/ +([,.:])/g,'$1').replace(/Saudara\/i,/,'Saudara/i,');
+    const msg = isiPesan(D.pesanWA || PESAN[D.jenis], nama, u);
     const row = document.createElement('div'); row.className='link';
     row.innerHTML = `<span><b>${esc(nama||'Link umum')}</b><br>${esc(u)}</span><button class="line">Salin</button><a target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(msg)}">Kirim WA</a>`;
     const b = row.querySelector('button'); b.onclick = ()=> navigator.clipboard.writeText(msg).then(()=>b.textContent='Tersalin').catch(()=>b.textContent='Gagal salin');
@@ -160,3 +172,5 @@ $('reg').onclick = coba(async ()=>{
   if (r.session) await mulai(); else info('Pendaftaran diterima. Cek email untuk konfirmasi, lalu masuk.');
 });
 coba(mulai)();
+
+$('resetWA').onclick = () => { D.pesanWA = PESAN[D.jenis]; $('pesanWA').value = D.pesanWA; update(); };

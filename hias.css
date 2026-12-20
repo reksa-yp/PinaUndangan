@@ -98,3 +98,11 @@
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important}
 }
+
+/* judul acara (mis. Walimatul Khitan) memakai huruf hias seperti nama */
+.judul{font-size:38px;line-height:1.15;overflow-wrap:anywhere}
+.hias .frame .judul{font-size:32px}
+.hias .lengkung .judul{font-size:40px}
+.judul{text-shadow:0 0 6px var(--card),0 0 12px var(--card)}
+.hias .lengkung{padding-top:96px}
+.hias .frame{padding-top:62px}

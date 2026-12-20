@@ -75,7 +75,7 @@ function gcal(e){
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.nama+' - '+D.nama)+'&dates='+z(s)+'/'+z(f)+'&location='+encodeURIComponent((e.tempat||'')+' '+(e.alamat||''));
 }
 const photo = D.foto ? `<img class="photo" src="${esc(D.foto)}" alt="">` : '';
-const head = `<p class="muted">${esc(D.judul)}</p>${photo}<h1 class="script names">${esc(D.nama)}</h1><p>${esc(fmt(events[0]?.tanggal))}</p>`;
+const head = `<p class="script judul">${esc(D.judul)}</p>${photo}<h1 class="script names">${esc(D.nama)}</h1><p>${esc(fmt(events[0]?.tanggal))}</p>`;
 let h = `<div class="cover" id="cover"><div class="frame">${head}
 <p class="muted">Kepada Yth.<br>Bapak/Ibu/Saudara/i</p><p class="guest">${esc(guest)}</p>
 <button class="btn" id="buka">Buka Undangan</button></div></div>
