@@ -136,18 +136,31 @@ const isiPesan = (tpl, nama, u) => {
     .replace(/ +([,.:])/g,'$1').replace(/\n{3,}/g,'\n\n');
 };
 function links(){
-  const box = $('links'); box.innerHTML = '';
-  if (!cur.id || dirty) { box.innerHTML = '<small>Simpan undangan dulu untuk membuat link.</small>'; return; }
-  const semua = $('tamu').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  (semua.length ? semua : ['']).forEach(line=>{
-    const m = line.match(/^(.*?)(?:,\s*(\+?[\d\s-]{9,}))?$/);
-    const nama = m[1], no = (m[2]||'').replace(/\D/g,'').replace(/^0/,'62');
-    const u = link(cur.slug); if (nama) u.searchParams.set('to',nama);
-    const msg = isiPesan(D.pesanWA || PESAN[D.jenis], nama, u);
-    const row = document.createElement('div'); row.className='link';
-    row.innerHTML = `<span><b>${esc(nama||'Link umum')}</b><br>${esc(u)}</span><button class="line">Salin</button><a target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(msg)}">Kirim WA</a>`;
-    const b = row.querySelector('button'); b.onclick = ()=> navigator.clipboard.writeText(msg).then(()=>b.textContent='Tersalin').catch(()=>b.textContent='Gagal salin');
-    box.appendChild(row);
+  const box = $('links'), siap = !!cur?.id && !dirty;
+  $('tamuKerja').hidden = !siap; $('tamuNote').hidden = siap; box.innerHTML = '';
+  if (!siap) return;
+  const daftar = Tamu.muat(cur.id), menunggu = daftar.filter(t => t.wa && !t.terkirim);
+  $('ringkas').textContent = `${daftar.length} tamu · ${daftar.filter(t=>t.terkirim).length} terkirim · ${menunggu.length} menunggu · ${daftar.filter(t=>!t.wa).length} tanpa nomor`;
+  $('berikut').disabled = !menunggu.length;
+  $('berikut').textContent = menunggu.length ? 'Kirim berikutnya: ' + menunggu[0].nama : (daftar.length ? 'Semua sudah terkirim' : 'Kirim berikutnya');
+  const pesan = nama => { const u = link(cur.slug); if (nama) u.searchParams.set('to', nama); return {u, msg:isiPesan(D.pesanWA || PESAN[D.jenis], nama, u)}; };
+  const salin = (b, teks) => navigator.clipboard.writeText(teks).then(()=>b.textContent='Tersalin').catch(()=>b.textContent='Gagal salin');
+  const baris = (judul, sub, kanan) => { const r = document.createElement('div'); r.className = 'link'; r.innerHTML = `<span>${judul}<br><small>${sub}</small></span>`; r.append(...kanan); box.append(r); return r; };
+  const btn = (txt, fn, cls='line') => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.onclick = () => fn(b); return b; };
+  const ubah = (i, f) => { const l = Tamu.muat(cur.id); f(l); Tamu.simpan(cur.id, l); links(); };
+  const kirim = i => { const t = Tamu.muat(cur.id)[i]; window.open('https://wa.me/' + t.wa + '?text=' + encodeURIComponent(pesan(t.nama).msg), '_blank', 'noopener'); ubah(i, l => l[i].terkirim = true); };
+  window.kirimBerikut = () => { const i = Tamu.muat(cur.id).findIndex(t => t.wa && !t.terkirim); if (i >= 0) kirim(i); };
+
+  const um = pesan('');
+  baris('<b>Link umum</b>', esc(um.u), [btn('Salin pesan', b => salin(b, um.msg))]);
+  daftar.forEach((t, i) => {
+    const p = pesan(t.nama);
+    baris(`<b>${esc(t.nama)}</b> <span class="badge ${t.terkirim?'ok':t.wa?'':'no'}">${t.terkirim?'Terkirim':t.wa?'Menunggu':'Tanpa nomor'}</span>`, esc(t.wa ? '+' + t.wa : 'isi nomor untuk bisa kirim WA'), [
+      ...(t.wa ? [btn(t.terkirim ? 'Kirim lagi' : 'Kirim WA', () => kirim(i), t.terkirim ? 'line' : '')] : []),
+      btn('Salin pesan', b => salin(b, p.msg)),
+      ...(t.wa ? [btn(t.terkirim ? 'Batalkan tanda' : 'Tandai terkirim', () => ubah(i, l => l[i].terkirim = !l[i].terkirim))] : []),
+      btn('Hapus', () => ubah(i, l => l.splice(i, 1)), 'line bahaya')
+    ]);
   });
 }
 
@@ -174,3 +187,20 @@ $('reg').onclick = coba(async ()=>{
 coba(mulai)();
 
 $('resetWA').onclick = () => { D.pesanWA = PESAN[D.jenis]; $('pesanWA').value = D.pesanWA; update(); };
+
+const infoTamu = txt => { $('infoTamu').textContent = txt; };
+const hasilTambah = r => infoTamu(`${r.masuk} tamu ditambahkan` + (r.dobel ? `, ${r.dobel} dobel dilewati` : '') + (r.tanpaNomor ? `. ${r.tanpaNomor} tanpa nomor WA yang valid` : '') + '.');
+$('berkas').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const baru = Tamu.rapikan(await Tamu.bacaBerkas(f)); if (!baru.length) throw new Error('Tidak ada nama tamu di berkas itu.'); hasilTambah(Tamu.tambah(cur.id, baru)); links(); }
+  catch (x) { infoTamu(x.message || 'Berkas tidak bisa dibaca.'); }
+  e.target.value = '';
+};
+$('tambah').onclick = () => {
+  try { const baru = Tamu.rapikan(Tamu.csv($('tamu').value)); if (!baru.length) return infoTamu('Ketik nama tamu dulu.'); hasilTambah(Tamu.tambah(cur.id, baru)); $('tamu').value = ''; links(); }
+  catch (x) { infoTamu(x.message); }
+};
+$('berikut').onclick = () => window.kirimBerikut?.();
+$('resetS').onclick = () => { Tamu.simpan(cur.id, Tamu.muat(cur.id).map(t => ({...t, terkirim:false}))); links(); };
+$('hapusSemua').onclick = e => { if (!yakin(e.target)) return; Tamu.simpan(cur.id, []); links(); };
+$('contoh').href = URL.createObjectURL(new Blob(['\uFEFFNama,Nomor WA\nJoko,081234567890\nSari,6281298765432\nKeluarga Budi,\n'], {type:'text/csv'}));

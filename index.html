@@ -48,15 +48,27 @@
 <label for="alamatKado">Alamat kirim kado</label><textarea id="alamatKado" rows="2"></textarea></fieldset>
 <fieldset><legend>Simpan &amp; bagikan</legend><div class="bar"><button id="save">Simpan</button><button class="line" id="back">Kembali</button></div><small id="status" role="status"></small></fieldset>
 <fieldset><legend>Template pesan WhatsApp</legend><label for="pesanWA">Isi pesan. Kode yang diganti otomatis: {tamu} {nama} {judul} {pengundang} {link} {acara} {tanggal} {waktu} {lokasi} {peta}</label><textarea id="pesanWA" rows="16"></textarea><div class="bar"><button type="button" class="line" id="resetWA">Pakai template bawaan</button></div><small>{acara} memuat semua sesi (tanggal, jam, tempat, link peta) dari bagian Waktu &amp; tempat. {tanggal}, {waktu}, {lokasi} memuat sesi pertama saja.</small><small>Klik Simpan setelah mengubah, lalu pesan di daftar link tamu ikut berubah.</small></fieldset>
-<fieldset><legend>Link per tamu</legend>
-<label for="tamu">Nama tamu, satu per baris. Boleh tambah nomor WA: Nama, 628xxx</label><textarea id="tamu" rows="4"></textarea>
-<div id="links"></div></fieldset>
+<fieldset><legend>Daftar tamu &amp; kirim WhatsApp</legend>
+<p class="note" id="tamuNote" style="margin-top:0">Simpan undangan dulu, lalu daftar tamu bisa diisi.</p>
+<div id="tamuKerja" hidden>
+<label for="berkas">Unggah daftar tamu (Excel .xlsx atau CSV)</label><input type="file" id="berkas" accept=".xlsx,.csv,.txt">
+<small>Kolom pertama Nama, kolom kedua Nomor WA (boleh kosong). Baris judul boleh ada. <a id="contoh" download="contoh-daftar-tamu.csv" href="#">Unduh contoh</a></small>
+<label for="tamu">Atau ketik, satu per baris: Nama, 0812xxxx</label><textarea id="tamu" rows="3"></textarea>
+<div class="bar"><button type="button" class="line" id="tambah">Tambahkan ke daftar</button></div>
+<small id="infoTamu" role="status"></small>
+<p id="ringkas" style="margin-top:12px;font-weight:700"></p>
+<div class="bar"><button type="button" id="berikut">Kirim berikutnya</button><button type="button" class="line" id="resetS">Tandai semua belum terkirim</button><button type="button" class="line bahaya" id="hapusSemua">Hapus daftar</button></div>
+<small>Tiap klik membuka satu chat WhatsApp dengan pesan sudah terisi. Anda tinggal menekan kirim di WhatsApp. Status tersimpan di browser ini.</small>
+<div id="links"></div>
+</div></fieldset>
 </div>
 <aside><iframe id="pv" title="Pratinjau undangan"></iframe></aside>
 </main>
 <script src="js/config.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/store.js"></script>
+<script src="js/read-excel-file.min.js"></script>
+<script src="js/tamu.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
