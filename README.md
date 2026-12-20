@@ -35,6 +35,17 @@ Jalankan `supabase/admin.sql` di SQL Editor (sekali saja, aman diulang). File in
 
 Menu **Kelola pengguna** berisi ringkasan, pencarian, filter (Menunggu, Aktif, Admin, Kedaluwarsa), dan daftar undangan tiap pengguna. Undangan dianggap **kedaluwarsa 7 hari setelah tanggal sesi terakhir**. Admin bisa menghapus satu undangan, membersihkan semua yang kedaluwarsa, atau menghapus pengguna beserta semua undangan, ucapan, foto, dan musiknya. Penghapusan permanen. Undangan tanpa tanggal tidak pernah ditandai kedaluwarsa.
 
+## Biaya aktivasi lewat Saweria
+
+Jalankan `supabase/bayar.sql` di SQL Editor (sekali saja, aman diulang). Alurnya:
+1. Pengguna daftar, akunnya belum aktif.
+2. Dia membayar lewat link Saweria Anda, lalu mengunggah foto bukti bayar.
+3. Di console admin, bukti muncul di bagian atas. Klik **Setujui** (akun aktif) atau **Tolak** (boleh disertai alasan, pengguna bisa unggah ulang).
+
+Satu pembayaran memberi **1 undangan**. Pengguna yang jatahnya habis bisa membayar lagi untuk undangan tambahan, dan admin bisa menambah atau mengurangi jatah dari kartu pengguna. Menghapus undangan tidak mengembalikan jatah.
+
+Harga, link Saweria, dan petunjuk bayar diatur di console admin, bagian **Pengaturan pembayaran**. Foto bukti disimpan di bucket privat `bukti`, hanya bisa dilihat pemiliknya dan admin, dan ikut terhapus saat pengguna dihapus.
+
 ## Aplikasi admin di Android
 
 Buka alamat situs di Chrome Android dengan akun admin, lalu pakai tombol **Pasang aplikasi** di bagian atas (atau menu Chrome, **Tambahkan ke layar utama**). Aplikasinya langsung membuka konsol admin. Ini aplikasi web (PWA), jadi pembaruan dari GitHub langsung terpakai tanpa memasang ulang.

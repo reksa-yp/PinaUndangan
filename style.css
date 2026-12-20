@@ -68,3 +68,17 @@ button:disabled{opacity:.5;cursor:default}
 #toast.buruk{background:#8a1f16}
 @keyframes naik{from{opacity:0;translate:-50% 12px}}
 @media(prefers-reduced-motion:reduce){#toast{animation:none}.user summary::after{transition:none}}
+
+/* pembayaran */
+.kartu.bayar{display:block}
+.isi2{min-width:0}.isi2 h2{font-size:18px}
+.harga{font-size:30px;font-weight:700;margin:6px 0}.harga small{font-size:13px;font-weight:400}
+.langkah{margin:10px 0 0 20px;display:grid;gap:12px}
+.langkah input[type=file]{margin-top:6px}
+.bukti{max-width:160px;max-height:220px;border:1px solid #d3d9d4;border-radius:8px;display:block;margin-top:8px;object-fit:cover}
+.bukti-isi{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.bukti-isi>div{flex:1 1 200px;min-width:0}
+.ditolak{background:#fff1ef;border:1px solid #d28b84;border-radius:8px;padding:8px 10px;margin:8px 0}
+.jatah{margin-top:10px}.jatah small{margin:0 0 4px}
+.kartu.bayar .bar{margin-top:10px}
+.langkah li small{display:block;margin-top:8px}
+.langkah .tautan{display:inline-block;margin-left:6px}

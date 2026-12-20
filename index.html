@@ -31,14 +31,21 @@
 <label for="dPass">Kata sandi (min. 8 karakter)</label><input id="dPass" type="password" required minlength="8" autocomplete="new-password">
 <label for="dPass2">Ulangi kata sandi</label><input id="dPass2" type="password" required minlength="8" autocomplete="new-password">
 <div class="bar"><button>Daftar</button></div>
-<small>Akun baru perlu diaktifkan admin sebelum bisa membuat undangan. Sudah punya akun? <a href="#" id="keMasuk">Masuk di sini</a></small></fieldset></form>
+<small>Biaya aktivasi <b id="hargaInfo">dibayar</b> setelah mendaftar (bayar lewat Saweria, lalu unggah bukti). Akun aktif setelah admin mengonfirmasi. Sudah punya akun? <a href="#" id="keMasuk">Masuk di sini</a></small></fieldset></form>
 </div>
 </section>
 
-<section class="page" id="dash" hidden><div class="bar"><button id="baru">Buat undangan</button></div><div id="daftar"></div><div id="ucapan"></div></section>
+<section class="page" id="bayar" hidden><div id="bayarBox"></div></section>
+<section class="page" id="dash" hidden><div class="bar"><button id="baru">Buat undangan</button></div><small id="jatah"></small><div id="bayarTambah"></div><div id="daftar"></div><div id="ucapan"></div></section>
 <section class="page" id="admin" hidden>
 <div class="stats" id="stats"></div>
+<div id="antre"></div>
 <div id="kadaluarsa"></div>
+<details class="user" id="pengaturan"><summary><span class="av">Rp</span><span class="nm"><b>Pengaturan pembayaran</b><small>Harga, link Saweria, dan petunjuk untuk pengguna</small></span></summary><div class="isi">
+<label for="pHarga">Harga (Rupiah)</label><input id="pHarga" type="number" min="0" step="1000">
+<label for="pUrl">Link Saweria</label><input id="pUrl" type="url" placeholder="https://saweria.co/nama-anda" maxlength="300">
+<label for="pPetunjuk">Petunjuk untuk pengguna</label><textarea id="pPetunjuk" rows="3" maxlength="1000" placeholder="Contoh: tulis email akun Anda di kolom pesan Saweria."></textarea>
+<div class="bar"><button id="pSimpan">Simpan pengaturan</button></div></div></details>
 <div class="alat"><input id="cari" type="search" placeholder="Cari nama atau email" aria-label="Cari pengguna" autocomplete="off"><div class="chips" id="chips"></div></div>
 <div id="users"></div>
 </section>

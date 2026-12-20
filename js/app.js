@@ -39,7 +39,7 @@ function fill(){ F.forEach(k=>$(k).value = D[k]); $('slug').value = cur.slug; li
 function media(){ $('media').textContent = `Foto utama: ${D.foto?'ada':'belum'} · Galeri: ${D.galeri.length} foto · Musik: ${D.musik?'ada':'belum'}`; }
 const info = text => { $('msg').textContent = text; $('msg').hidden = !text; if (text) scrollTo(0,0); };
 const coba = fn => async (...a) => { try { info(''); await fn(...a); } catch(e) { info(e.message || 'Terjadi kesalahan.'); } };
-const show = id => ['auth','dash','admin','editor'].forEach(x => $(x).hidden = x !== id);
+const show = id => ['auth','dash','admin','editor','bayar'].forEach(x => $(x).hidden = x !== id);
 const kirimPratinjau = () => $('pv').contentWindow?.postMessage(D, location.origin);
 function update(){ dirty = true; $('status').textContent = 'Belum disimpan'; clearTimeout(t); t = setTimeout(kirimPratinjau, 400); links(); }
 addEventListener('message', e => { if (e.data === 'siap' && e.origin === location.origin) kirimPratinjau(); });
@@ -51,6 +51,40 @@ function tombol(text, fn, cls='line'){ const b = document.createElement('button'
 function kartu(box, html, buttons){ const d = document.createElement('div'); d.className = 'kartu'; d.innerHTML = `<div>${html}</div>`; const bar = document.createElement('div'); bar.className = 'bar'; bar.append(...buttons); d.append(bar); box.append(d); }
 const link = slug => new URL('u.html?u='+slug, location.href);
 
+const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+async function kecilkan(file){
+  if (!/^image\//.test(file.type)) throw new Error('Pilih file gambar (foto atau screenshot).');
+  let bmp; try { bmp = await createImageBitmap(file); } catch (e) { throw new Error('Gambar tidak bisa dibaca. Pakai screenshot berformat JPG atau PNG.'); }
+  const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Gambar tidak bisa dibaca.')), 'image/jpeg', .8));
+}
+// Panel bayar: dipakai untuk aktivasi akun baru dan untuk membeli undangan tambahan.
+async function panelBayar(box, tambahan){
+  const [set, riwayat] = await Promise.all([Store.pengaturan(), Store.pembayaranSaya()]);
+  const menunggu = riwayat.find(b => b.status === 'menunggu'), akhir = riwayat[0];
+  const url = /^https:\/\//i.test(set.saweria_url || '') ? set.saweria_url : '';
+  box.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'kartu bayar';
+  d.innerHTML = `<div class="isi2"><h2>${tambahan ? 'Jatah undangan habis. Beli undangan tambahan' : 'Aktifkan akun Anda'}</h2>
+    <p class="harga">${rp(set.harga)}<small>sekali bayar untuk 1 undangan lengkap dengan link tamu dan ucapan</small></p>
+    ${menunggu ? '<p><span class="badge no">Menunggu konfirmasi admin</span></p><p>Bukti bayar Anda sudah terkirim. Admin akan memeriksanya, lalu akun Anda aktif. Muat ulang halaman ini nanti untuk melihat statusnya.</p>' : ''}
+    ${!menunggu && akhir && akhir.status === 'ditolak' ? `<p class="ditolak"><b>Bukti bayar ditolak.</b> ${esc(akhir.catatan || 'Silakan unggah bukti yang jelas dan sesuai jumlah.')}</p>` : ''}
+    ${menunggu ? '' : `<ol class="langkah"><li><b>Bayar lewat Saweria.</b> ${url ? `<a class="tautan" href="${esc(url)}" target="_blank" rel="noopener">Buka Saweria</a>` : '<span class="badge bad">Admin belum mengisi link pembayaran</span>'}${set.petunjuk ? `<small>${esc(set.petunjuk)}</small>` : ''}</li>
+    <li><b>Unggah foto bukti bayar.</b> Screenshot dari Saweria atau e-wallet sudah cukup.<input id="fBukti" type="file" accept="image/*" aria-label="Foto bukti bayar"><img id="pvBukti" class="bukti" alt="Pratinjau bukti bayar" hidden></li>
+    <li><b>Kirim, lalu tunggu konfirmasi admin.</b></li></ol>`}</div>`;
+  const bar = document.createElement('div'); bar.className = 'bar';
+  if (menunggu) bar.append(tombol('Muat ulang status', () => dashboard(), ''));
+  else {
+    const kirim = tombol('Kirim bukti bayar', async () => {
+      const f = $('fBukti').files[0]; if (!f) throw new Error('Pilih foto bukti bayar dulu.');
+      await Store.kirimBukti(await kecilkan(f)); toast('Bukti terkirim. Menunggu konfirmasi admin.'); await dashboard();
+    }, ''); bar.append(kirim);
+  }
+  d.append(bar); box.append(d);
+  const f = $('fBukti'); if (f) f.onchange = () => { const p = $('pvBukti'); if (f.files[0]) { p.src = URL.createObjectURL(f.files[0]); p.hidden = false; } else p.hidden = true; };
+}
 const HARI = 864e5;
 const tg = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
 // Acara dianggap kedaluwarsa 7 hari setelah tanggal sesi terakhir.
@@ -66,9 +100,13 @@ function statusAcara(acara){
     : {k:'selesai', label:'Selesai · bisa dihapus '+(8-lalu)+' hari lagi', kelas:'no'};
 }
 async function dashboard(){
+  me = (await Store.session()) || me;
+  if (!me.aktif) { show('bayar'); await panelBayar($('bayarBox')); return; }
   show('dash'); $('ucapan').innerHTML = '';
-  $('baru').disabled = !me.aktif;
-  if (!me.aktif) info('Akun Anda menunggu aktivasi dari admin. Setelah aktif, Anda bisa membuat undangan.');
+  const habis = me.role !== 'admin' && me.terpakai >= me.kuota;
+  $('baru').disabled = habis;
+  $('jatah').textContent = me.role === 'admin' ? '' : `Jatah undangan: ${me.terpakai} dari ${me.kuota} terpakai`;
+  $('bayarTambah').innerHTML = ''; if (habis) await panelBayar($('bayarTambah'), true);
   const rows = await Store.list(); const box = $('daftar'); box.innerHTML = '';
   if (!rows.length) box.innerHTML = '<p>Belum ada undangan. Klik "Buat undangan" untuk mulai.</p>';
   rows.forEach(r => {
@@ -88,21 +126,37 @@ async function ucapan(r){
   rows.forEach(x => kartu(box, `<b>${esc(x.nama)}</b> · ${esc(x.hadir)}<br>${esc(x.ucapan)}`, [tombol('Hapus', async b=>{ if(!yakin(b)) return; await Store.hapusUcapan(x.id); await ucapan(r); }, 'bahaya')]));
   box.scrollIntoView();
 }
-const A = {users:[], und:[], q:'', f:'semua', buka:new Set()};
+const A = {users:[], und:[], antre:[], set:null, q:'', f:'semua', buka:new Set(), butuhSql:false};
 const FILTER = [['semua','Semua'],['menunggu','Menunggu'],['aktif','Aktif'],['admin','Admin'],['kedaluwarsa','Kedaluwarsa']];
 async function admin(){
   show('admin');
-  [A.users, A.und] = await Promise.all([Store.users(), Store.list()]);
+  let ok = true; const lembut = p => p.catch(() => { ok = false; return null; });
+  [A.users, A.und, A.antre, A.set] = await Promise.all([Store.users(), Store.list(), lembut(Store.antrePembayaran()), lembut(Store.pengaturan())]);
+  A.antre = A.antre || []; A.butuhSql = !ok;
+  if (A.set) { $('pHarga').value = A.set.harga; $('pUrl').value = A.set.saweria_url; $('pPetunjuk').value = A.set.petunjuk; }
   gambarAdmin();
 }
 function gambarAdmin(){
   const sel = A.und.map(x => ({...x, st:statusAcara(x.acara)}));
   const exp = sel.filter(x => x.st.k === 'kedaluwarsa');
   const per = id => sel.filter(x => x.owner === id);
-  const menunggu = A.users.filter(u => !u.aktif).length;
+  const menunggu = A.antre.length;
   $('navA').textContent = menunggu ? `Kelola pengguna (${menunggu})` : 'Kelola pengguna';
-  $('stats').innerHTML = [[A.users.length,'Pengguna',''],[menunggu,'Menunggu aktivasi',menunggu?'warn':''],[sel.length,'Undangan',''],[exp.length,'Kedaluwarsa',exp.length?'bad':'']]
+  $('stats').innerHTML = [[A.users.length,'Pengguna',''],[menunggu,'Bukti bayar menunggu',menunggu?'warn':''],[sel.length,'Undangan',''],[exp.length,'Kedaluwarsa',exp.length?'bad':'']]
     .map(([n,l,c]) => `<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join('');
+
+  const ab = $('antre'); ab.innerHTML = '';
+  if (A.butuhSql) ab.innerHTML = '<p class="note">Fitur pembayaran belum aktif di database. Jalankan <b>supabase/bayar.sql</b> di SQL Editor Supabase.</p>';
+  A.antre.forEach(b => {
+    const d = document.createElement('div'); d.className = 'kartu bayar';
+    d.innerHTML = `<div class="bukti-isi">${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener"><img class="bukti" src="${esc(b.url)}" alt="Bukti bayar ${esc(b.pemilik?.email || '')}"></a>` : '<span class="badge bad">Foto tidak terbaca</span>'}
+      <div><b>${esc(b.pemilik?.nama || b.pemilik?.email || 'Pengguna')}</b><small>${esc(b.pemilik?.email || '')}</small><span class="badge no">${rp(b.jumlah)}</span> <small>${new Date(b.created_at).toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'})}</small>
+      <label for="al-${esc(b.id)}">Alasan jika ditolak (opsional)</label><input id="al-${esc(b.id)}" maxlength="200"></div></div>`;
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.append(tombol('Setujui', async () => { await Store.setujui(b.id); toast(`Pembayaran ${b.pemilik?.nama || b.pemilik?.email || ''} disetujui.`); await admin(); }, ''),
+      tombol('Tolak', async x => { if (!yakin(x)) return; await Store.tolak(b.id, d.querySelector('input').value); toast('Pembayaran ditolak.'); await admin(); }, 'bahaya'));
+    d.append(bar); ab.append(d);
+  });
 
   const kb = $('kadaluarsa'); kb.innerHTML = '';
   if (exp.length) {
@@ -150,6 +204,13 @@ function gambarAdmin(){
       r.append(bar); isi.append(r);
     });
     const aksi = document.createElement('div'); aksi.className = 'bar aksi';
+    if (u.role !== 'admin') {
+      const j = document.createElement('div'); j.className = 'jatah'; j.innerHTML = `<small>Jatah undangan: ${u.terpakai ?? 0} dari ${u.kuota ?? 1} terpakai</small>`;
+      const jb = document.createElement('div'); jb.className = 'bar';
+      jb.append(tombol('+1 jatah', async () => { await Store.setUser(u.id, {kuota:(u.kuota ?? 1) + 1}); toast('Jatah ditambah.'); await admin(); }),
+        ...((u.kuota ?? 1) > (u.terpakai ?? 0) ? [tombol('-1 jatah', async () => { await Store.setUser(u.id, {kuota:u.kuota - 1}); toast('Jatah dikurangi.'); await admin(); })] : []));
+      j.append(jb); isi.append(j);
+    }
     if (u.id === me.id) aksi.innerHTML = '<small>Ini akun Anda.</small>';
     else aksi.append(
       tombol(u.aktif ? 'Nonaktifkan' : 'Aktifkan', async () => { await Store.setUser(u.id, {aktif:!u.aktif}); toast(`${u.nama || u.email} ${u.aktif ? 'dinonaktifkan' : 'diaktifkan'}.`); await admin(); }, u.aktif ? 'line' : ''),
@@ -163,6 +224,12 @@ function gambarAdmin(){
     isi.append(aksi); dt.append(isi); box.append(dt);
   });
 }
+$('pSimpan').onclick = coba(async () => {
+  const harga = Math.round(Number($('pHarga').value));
+  if (!(harga >= 0)) throw new Error('Harga harus berupa angka.');
+  const u = $('pUrl').value.trim(); if (u && !/^https:\/\//i.test(u)) throw new Error('Link Saweria harus diawali https://');
+  await Store.simpanPengaturan({harga, saweria_url:u, petunjuk:$('pPetunjuk').value.trim()}); toast('Pengaturan pembayaran disimpan.'); await admin();
+});
 $('cari').oninput = e => { A.q = e.target.value; gambarAdmin(); };
 function edit(row){
   cur = {id:row?.id, slug:row?.slug || 'acara-'+Math.random().toString(36).slice(2,8)};
@@ -255,12 +322,12 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); pasang = e; t
 async function mulai(){
   me = await Store.session();
   $('nav').hidden = !me; $('demo').hidden = !Store.demo;
-  if (!me) { show('auth'); $('demoBox').hidden = !Store.demo; $('authBox').hidden = Store.demo; tab('Masuk'); $('who').textContent = 'Undangan digital untuk semua acara'; return; }
+  if (!me) { show('auth'); $('demoBox').hidden = !Store.demo; $('authBox').hidden = Store.demo; tab('Masuk'); $('who').textContent = 'Undangan digital untuk semua acara'; Store.pengaturan().then(p => { $('hargaInfo').textContent = rp(p.harga); }).catch(() => {}); return; }
   $('who').textContent = `${me.nama || me.email} (${me.role})`;
   const adm = me.role === 'admin' && me.aktif;
   $('navA').hidden = !adm; tampilPasang();
   if (adm && (new URLSearchParams(location.search).has('app') || location.hash === '#admin')) await admin(); else await dashboard();
-  if (adm) Store.users().then(u => { const n = u.filter(x => !x.aktif).length; $('navA').textContent = n ? `Kelola pengguna (${n})` : 'Kelola pengguna'; }).catch(() => {});
+  if (adm) Store.antrePembayaran().then(a => { $('navA').textContent = a.length ? `Kelola pengguna (${a.length})` : 'Kelola pengguna'; }).catch(() => {});
 }
 $('baru').onclick = ()=>{ info(''); edit(); };
 const pindah = fn => coba(async ()=>{ if (dirty) { info('Simpan dulu, atau klik Kembali di editor.'); return; } await fn(); });
