@@ -29,5 +29,15 @@ Kunci anon memang boleh publik; aksesnya dibatasi aturan di database. Jangan per
 
 Foto dan musik disimpan di Supabase Storage (musik maks. 15 MB, jatah gratis 1 GB). Jalankan juga `supabase/storage.sql` di SQL Editor, sekali saja. Di mode demo file dibatasi 2 MB.
 
+## Konsol admin dan hapus pengguna
+
+Jalankan `supabase/admin.sql` di SQL Editor (sekali saja, aman diulang). File ini memasang fungsi hapus pengguna dan izin baca daftar file untuk admin.
+
+Menu **Kelola pengguna** berisi ringkasan, pencarian, filter (Menunggu, Aktif, Admin, Kedaluwarsa), dan daftar undangan tiap pengguna. Undangan dianggap **kedaluwarsa 7 hari setelah tanggal sesi terakhir**. Admin bisa menghapus satu undangan, membersihkan semua yang kedaluwarsa, atau menghapus pengguna beserta semua undangan, ucapan, foto, dan musiknya. Penghapusan permanen. Undangan tanpa tanggal tidak pernah ditandai kedaluwarsa.
+
+## Aplikasi admin di Android
+
+Buka alamat situs di Chrome Android dengan akun admin, lalu pakai tombol **Pasang aplikasi** di bagian atas (atau menu Chrome, **Tambahkan ke layar utama**). Aplikasinya langsung membuka konsol admin. Ini aplikasi web (PWA), jadi pembaruan dari GitHub langsung terpakai tanpa memasang ulang.
+
 ## Link tamu
 `u.html?u=alamat-undangan&to=Nama+Tamu` (dibuat otomatis di editor).

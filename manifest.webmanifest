@@ -1,0 +1,17 @@
+{
+  "name": "PinaUndangan Admin",
+  "short_name": "Pina Admin",
+  "description": "Konsol admin PinaUndangan: kelola pengguna dan undangan.",
+  "start_url": "./?app=admin",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17402f",
+  "theme_color": "#17402f",
+  "lang": "id",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

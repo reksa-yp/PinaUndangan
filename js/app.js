@@ -45,24 +45,40 @@ function update(){ dirty = true; $('status').textContent = 'Belum disimpan'; cle
 addEventListener('message', e => { if (e.data === 'siap' && e.origin === location.origin) kirimPratinjau(); });
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 // klik kedua sebagai konfirmasi
-function yakin(btn){ if (btn.dataset.ok) return true; btn.dataset.ok = 1; const s = btn.textContent; btn.textContent = 'Yakin? Klik lagi'; setTimeout(()=>{ delete btn.dataset.ok; btn.textContent = s; }, 3000); return false; }
+function yakin(btn, label='Yakin? Klik lagi', ms=3000){ if (btn.dataset.ok) return true; btn.dataset.ok = 1; const s = btn.textContent; btn.textContent = label; setTimeout(()=>{ delete btn.dataset.ok; btn.textContent = s; }, ms); return false; }
+let tt; const toast = (t, buruk) => { const e = $('toast'); e.textContent = t; e.className = buruk ? 'buruk' : ''; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 5000); };
 function tombol(text, fn, cls='line'){ const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = coba(()=>fn(b)); return b; }
 function kartu(box, html, buttons){ const d = document.createElement('div'); d.className = 'kartu'; d.innerHTML = `<div>${html}</div>`; const bar = document.createElement('div'); bar.className = 'bar'; bar.append(...buttons); d.append(bar); box.append(d); }
 const link = slug => new URL('u.html?u='+slug, location.href);
 
+const HARI = 864e5;
+const tg = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+// Acara dianggap kedaluwarsa 7 hari setelah tanggal sesi terakhir.
+function statusAcara(acara){
+  const t = (acara || []).map(e => e && e.tanggal).filter(Boolean).sort();
+  if (!t.length) return {k:'tanpa', label:'Tanpa tanggal', kelas:''};
+  const n = new Date(); n.setHours(0,0,0,0);
+  const awal = tg(t[0]), akhir = tg(t[t.length-1]);
+  if (n < awal) return {k:'akan', label:'Akan datang', kelas:'ok'};
+  if (n <= akhir) return {k:'berlangsung', label:'Berlangsung', kelas:'ok'};
+  const lalu = Math.round((n - akhir) / HARI);
+  return lalu > 7 ? {k:'kedaluwarsa', label:'Kedaluwarsa · '+lalu+' hari lalu', kelas:'bad'}
+    : {k:'selesai', label:'Selesai · bisa dihapus '+(8-lalu)+' hari lagi', kelas:'no'};
+}
 async function dashboard(){
   show('dash'); $('ucapan').innerHTML = '';
   $('baru').disabled = !me.aktif;
-  if (!me.aktif) info('Akun Anda belum aktif. Hubungi admin untuk mengaktifkannya.');
+  if (!me.aktif) info('Akun Anda menunggu aktivasi dari admin. Setelah aktif, Anda bisa membuat undangan.');
   const rows = await Store.list(); const box = $('daftar'); box.innerHTML = '';
   if (!rows.length) box.innerHTML = '<p>Belum ada undangan. Klik "Buat undangan" untuk mulai.</p>';
   rows.forEach(r => {
     const lihat = document.createElement('a'); lihat.href = link(r.slug); lihat.target = '_blank'; lihat.textContent = 'Lihat';
-    kartu(box, `<b>${esc(r.judul)} ${esc(r.nama)}</b><br><small>u=${esc(r.slug)}${me.role==='admin'?' · '+esc(r.pemilik):''}</small>`, [
+    const st = statusAcara(r.acara);
+    kartu(box, `<b>${esc(r.judul)} ${esc(r.nama)}</b> <span class="badge ${st.kelas}">${esc(st.label)}</span><br><small>u=${esc(r.slug)}${me.role==='admin'?' · '+esc(r.pemilik):''}</small>`, [
       lihat,
       tombol('Edit', async ()=>{ const x = await Store.get(r.id); edit(x); }, ''),
       tombol('Ucapan', ()=>ucapan(r)),
-      tombol('Hapus', async b=>{ if(!yakin(b)) return; await Store.remove(r.id); await dashboard(); }, 'bahaya')
+      tombol('Hapus', async b=>{ if(!yakin(b)) return; const x = await Store.remove(r.id); toast(x && x.gagal ? 'Undangan dihapus, tetapi file fotonya gagal dihapus.' : 'Undangan dan filenya dihapus.', x && x.gagal); await dashboard(); }, 'bahaya')
     ]);
   });
 }
@@ -72,13 +88,82 @@ async function ucapan(r){
   rows.forEach(x => kartu(box, `<b>${esc(x.nama)}</b> · ${esc(x.hadir)}<br>${esc(x.ucapan)}`, [tombol('Hapus', async b=>{ if(!yakin(b)) return; await Store.hapusUcapan(x.id); await ucapan(r); }, 'bahaya')]));
   box.scrollIntoView();
 }
+const A = {users:[], und:[], q:'', f:'semua', buka:new Set()};
+const FILTER = [['semua','Semua'],['menunggu','Menunggu'],['aktif','Aktif'],['admin','Admin'],['kedaluwarsa','Kedaluwarsa']];
 async function admin(){
-  show('admin'); const box = $('users'); box.innerHTML = '';
-  (await Store.users()).forEach(u => kartu(box, `<b>${esc(u.nama||'-')}</b><br>${esc(u.email)}<br><small>${u.role} · ${u.aktif?'aktif':'belum aktif'}</small>`, u.id === me.id ? [] : [
-    tombol(u.aktif?'Nonaktifkan':'Aktifkan', async ()=>{ await Store.setUser(u.id,{aktif:!u.aktif}); await admin(); }, u.aktif?'bahaya':''),
-    tombol(u.role==='admin'?'Jadikan pengguna':'Jadikan admin', async b=>{ if(!yakin(b)) return; await Store.setUser(u.id,{role:u.role==='admin'?'pengguna':'admin'}); await admin(); })
-  ]));
+  show('admin');
+  [A.users, A.und] = await Promise.all([Store.users(), Store.list()]);
+  gambarAdmin();
 }
+function gambarAdmin(){
+  const sel = A.und.map(x => ({...x, st:statusAcara(x.acara)}));
+  const exp = sel.filter(x => x.st.k === 'kedaluwarsa');
+  const per = id => sel.filter(x => x.owner === id);
+  const menunggu = A.users.filter(u => !u.aktif).length;
+  $('navA').textContent = menunggu ? `Kelola pengguna (${menunggu})` : 'Kelola pengguna';
+  $('stats').innerHTML = [[A.users.length,'Pengguna',''],[menunggu,'Menunggu aktivasi',menunggu?'warn':''],[sel.length,'Undangan',''],[exp.length,'Kedaluwarsa',exp.length?'bad':'']]
+    .map(([n,l,c]) => `<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join('');
+
+  const kb = $('kadaluarsa'); kb.innerHTML = '';
+  if (exp.length) {
+    const d = document.createElement('div'); d.className = 'kartu peringatan';
+    d.innerHTML = `<div><b>${exp.length} undangan lewat 7 hari setelah acara</b><small>Menghapusnya ikut menghapus foto, musik, dan ucapan tamunya.</small></div>`;
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.append(tombol('Bersihkan '+exp.length+' undangan', async b => {
+      if (!yakin(b, 'Yakin hapus semua? Klik lagi', 5000)) return;
+      let f = 0, g = 0; for (const x of exp) { const r = await Store.remove(x.id); f += r.file || 0; if (r.gagal) g++; }
+      toast(g ? `${exp.length} undangan dihapus, tetapi file ${g} undangan gagal dihapus.` : `${exp.length} undangan dihapus, ${f} file dibersihkan.`, !!g);
+      await admin();
+    }, 'bahaya'));
+    d.append(bar); kb.append(d);
+  }
+
+  const q = A.q.trim().toLowerCase();
+  const lolos = (u, f) => f === 'semua' || (f === 'menunggu' && !u.aktif) || (f === 'aktif' && u.aktif && u.role !== 'admin') || (f === 'admin' && u.role === 'admin') || (f === 'kedaluwarsa' && per(u.id).some(x => x.st.k === 'kedaluwarsa'));
+  const cocok = u => !q || (u.nama || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+  $('chips').innerHTML = '';
+  FILTER.forEach(([k,l]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', A.f === k);
+    b.textContent = `${l} ${A.users.filter(u => cocok(u) && lolos(u,k)).length}`;
+    b.onclick = () => { A.f = k; gambarAdmin(); }; $('chips').append(b);
+  });
+
+  const box = $('users'); box.innerHTML = '';
+  const rows = A.users.filter(u => cocok(u) && lolos(u, A.f)).sort((a,b) => (a.aktif - b.aktif) || String(a.nama||a.email).localeCompare(String(b.nama||b.email)));
+  if (!rows.length) box.innerHTML = '<p class="kosong">Tidak ada pengguna yang cocok.</p>';
+  rows.forEach(u => {
+    const mine = per(u.id), nExp = mine.filter(x => x.st.k === 'kedaluwarsa').length;
+    const dt = document.createElement('details'); dt.className = 'user' + (u.aktif ? '' : ' tunggu'); dt.open = A.buka.has(u.id);
+    dt.ontoggle = () => { dt.open ? A.buka.add(u.id) : A.buka.delete(u.id); };
+    dt.innerHTML = `<summary><span class="av">${esc((u.nama || u.email || '?').trim()[0].toUpperCase())}</span><span class="nm"><b>${esc(u.nama || u.email)}</b><small>${esc(u.email)}</small></span><span class="lb">${u.role==='admin'?'<span class="badge ok">Admin</span>':''}<span class="badge ${u.aktif?'ok':'no'}">${u.aktif?'Aktif':'Menunggu'}</span><span class="badge">${mine.length} undangan</span>${nExp?`<span class="badge bad">${nExp} kedaluwarsa</span>`:''}</span></summary>`;
+    const isi = document.createElement('div'); isi.className = 'isi';
+    if (!mine.length) isi.innerHTML = '<p class="kosong">Belum punya undangan.</p>';
+    mine.forEach(x => {
+      const r = document.createElement('div'); r.className = 'baris';
+      r.innerHTML = `<div><b>${esc(x.judul)} ${esc(x.nama)}</b> <span class="badge ${x.st.kelas}">${esc(x.st.label)}</span><small>u=${esc(x.slug)}</small></div>`;
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const lihat = document.createElement('a'); lihat.href = link(x.slug); lihat.target = '_blank'; lihat.textContent = 'Lihat'; lihat.className = 'tautan';
+      bar.append(lihat, tombol('Hapus', async b => {
+        if (!yakin(b, x.st.k === 'kedaluwarsa' ? 'Yakin? Klik lagi' : 'Belum kedaluwarsa. Yakin?', 4000)) return;
+        const rr = await Store.remove(x.id); toast(rr.gagal ? 'Undangan dihapus, tetapi file gagal dihapus.' : 'Undangan dan filenya dihapus.', rr.gagal); await admin();
+      }, 'bahaya'));
+      r.append(bar); isi.append(r);
+    });
+    const aksi = document.createElement('div'); aksi.className = 'bar aksi';
+    if (u.id === me.id) aksi.innerHTML = '<small>Ini akun Anda.</small>';
+    else aksi.append(
+      tombol(u.aktif ? 'Nonaktifkan' : 'Aktifkan', async () => { await Store.setUser(u.id, {aktif:!u.aktif}); toast(`${u.nama || u.email} ${u.aktif ? 'dinonaktifkan' : 'diaktifkan'}.`); await admin(); }, u.aktif ? 'line' : ''),
+      tombol(u.role === 'admin' ? 'Jadikan pengguna' : 'Jadikan admin', async b => { if (!yakin(b)) return; await Store.setUser(u.id, {role:u.role === 'admin' ? 'pengguna' : 'admin'}); toast('Peran diubah.'); await admin(); }),
+      tombol('Hapus pengguna', async b => {
+        const hidup = mine.length - nExp;
+        if (!yakin(b, hidup ? `${hidup} undangan belum kedaluwarsa. Yakin?` : 'Yakin? Klik lagi', 5000)) return;
+        let r; try { r = await Store.hapusPengguna(u.id); } catch (e) { throw new Error(/hapus_pengguna|function/i.test(e.message) ? 'Fungsi hapus belum dipasang. Jalankan supabase/admin.sql di SQL Editor Supabase.' : e.message); }
+        A.buka.delete(u.id); toast(r.gagal ? 'Pengguna dihapus, tetapi file gagal dihapus. Jalankan supabase/admin.sql lalu bersihkan lewat menu Storage.' : `Pengguna dihapus, ${r.file} file dibersihkan.`, r.gagal); await admin();
+      }, 'bahaya'));
+    isi.append(aksi); dt.append(isi); box.append(dt);
+  });
+}
+$('cari').oninput = e => { A.q = e.target.value; gambarAdmin(); };
 function edit(row){
   cur = {id:row?.id, slug:row?.slug || 'acara-'+Math.random().toString(36).slice(2,8)};
   D = row ? {...preset(row.data.jenis), ...row.data} : preset('khitan');
@@ -164,13 +249,18 @@ function links(){
   });
 }
 
+const tab = n => { ['Masuk','Daftar'].forEach(x => { $('t'+x).setAttribute('aria-selected', x === n); $('f'+x).hidden = x !== n; }); info(''); };
+let pasang; const tampilPasang = () => { $('pasang').hidden = !(pasang && me && me.role === 'admin' && me.aktif); };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pasang = e; tampilPasang(); });
 async function mulai(){
   me = await Store.session();
   $('nav').hidden = !me; $('demo').hidden = !Store.demo;
-  if (!me) { show('auth'); $('demoBox').hidden = !Store.demo; $('login').hidden = Store.demo; $('who').textContent = 'Undangan digital untuk semua acara'; return; }
+  if (!me) { show('auth'); $('demoBox').hidden = !Store.demo; $('authBox').hidden = Store.demo; tab('Masuk'); $('who').textContent = 'Undangan digital untuk semua acara'; return; }
   $('who').textContent = `${me.nama || me.email} (${me.role})`;
-  $('navA').hidden = !(me.role === 'admin' && me.aktif);
-  await dashboard();
+  const adm = me.role === 'admin' && me.aktif;
+  $('navA').hidden = !adm; tampilPasang();
+  if (adm && (new URLSearchParams(location.search).has('app') || location.hash === '#admin')) await admin(); else await dashboard();
+  if (adm) Store.users().then(u => { const n = u.filter(x => !x.aktif).length; $('navA').textContent = n ? `Kelola pengguna (${n})` : 'Kelola pengguna'; }).catch(() => {});
 }
 $('baru').onclick = ()=>{ info(''); edit(); };
 const pindah = fn => coba(async ()=>{ if (dirty) { info('Simpan dulu, atau klik Kembali di editor.'); return; } await fn(); });
@@ -178,12 +268,17 @@ $('navU').onclick = pindah(dashboard); $('navA').onclick = pindah(admin);
 $('out').onclick = pindah(async ()=>{ await Store.logout(); await mulai(); });
 $('dA').onclick = coba(async ()=>{ await Store.masukDemo('admin'); await mulai(); });
 $('dU').onclick = coba(async ()=>{ await Store.masukDemo('user'); await mulai(); });
-$('login').onsubmit = e => { e.preventDefault(); coba(async ()=>{ await Store.login($('email').value, $('pass').value); $('pass').value=''; await mulai(); })(); };
-$('reg').onclick = coba(async ()=>{
-  if (!$('login').reportValidity()) return;
-  const r = await Store.daftar($('lnama').value, $('email').value, $('pass').value);
-  if (r.session) await mulai(); else info('Pendaftaran diterima. Cek email untuk konfirmasi, lalu masuk.');
-});
+$('tMasuk').onclick = () => tab('Masuk'); $('tDaftar').onclick = () => tab('Daftar');
+$('keDaftar').onclick = e => { e.preventDefault(); tab('Daftar'); }; $('keMasuk').onclick = e => { e.preventDefault(); tab('Masuk'); };
+$('fMasuk').onsubmit = e => { e.preventDefault(); coba(async () => { await Store.login($('mEmail').value.trim(), $('mPass').value); $('mPass').value = ''; await mulai(); })(); };
+$('fDaftar').onsubmit = e => { e.preventDefault(); coba(async () => {
+  if ($('dPass').value !== $('dPass2').value) throw new Error('Kata sandi dan ulangannya tidak sama.');
+  const r = await Store.daftar($('dNama').value.trim(), $('dEmail').value.trim(), $('dPass').value);
+  $('mEmail').value = $('dEmail').value.trim(); $('dPass').value = $('dPass2').value = '';
+  if (r.session) { toast('Pendaftaran berhasil. Akun menunggu aktivasi dari admin.'); await mulai(); }
+  else { tab('Masuk'); toast('Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.'); }
+})(); };
+$('pasang').onclick = async () => { if (!pasang) return; pasang.prompt(); await pasang.userChoice.catch(() => {}); pasang = null; tampilPasang(); };
 coba(mulai)();
 
 $('resetWA').onclick = () => { D.pesanWA = PESAN[D.jenis]; $('pesanWA').value = D.pesanWA; update(); };

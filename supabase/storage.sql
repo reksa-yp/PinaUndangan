@@ -11,3 +11,8 @@ create policy media_tambah on storage.objects for insert to authenticated
 drop policy if exists media_hapus on storage.objects;
 create policy media_hapus on storage.objects for delete to authenticated
   using (bucket_id = 'media' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- Membaca daftar file (pemilik untuk foldernya sendiri, admin untuk semua), perlu untuk menghapus file lewat aplikasi.
+drop policy if exists media_baca on storage.objects;
+create policy media_baca on storage.objects for select to authenticated
+  using (bucket_id = 'media' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));

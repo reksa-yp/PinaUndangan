@@ -5,24 +5,44 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PinaUndangan</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17402f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <header><div><h1>PinaUndangan</h1><p id="who">Undangan digital untuk semua acara</p></div>
-<div class="bar" id="nav" hidden><button class="line" id="navU">Undangan</button><button class="line" id="navA" hidden>Kelola pengguna</button><button class="line" id="out">Keluar</button></div></header>
+<div class="bar" id="nav" hidden><button class="line" id="navU">Undangan</button><button class="line" id="navA" hidden>Kelola pengguna</button><button class="line" id="pasang" hidden>Pasang aplikasi</button><button class="line" id="out">Keluar</button></div></header>
 <p class="note" id="demo" hidden>Mode demo: data hanya tersimpan di browser ini, dan link tamu hanya bisa dibuka di browser ini. Isi js/config.js untuk dipakai sungguhan (lihat README).</p>
 <p class="note" id="msg" role="status" hidden></p>
 
 <section class="page" id="auth" hidden>
 <div id="demoBox" hidden><div class="bar"><button id="dA">Coba sebagai Admin</button><button class="line" id="dU">Coba sebagai Pengguna</button></div></div>
-<form id="login" hidden><fieldset><legend>Masuk atau daftar</legend>
-<label for="lnama">Nama (hanya untuk daftar)</label><input id="lnama" maxlength="80" autocomplete="name">
-<label for="email">Email</label><input id="email" type="email" required autocomplete="email">
-<label for="pass">Kata sandi (min. 8 karakter)</label><input id="pass" type="password" required minlength="8" autocomplete="current-password">
-<div class="bar"><button>Masuk</button><button type="button" class="line" id="reg">Daftar akun baru</button></div></fieldset></form>
+<div id="authBox" hidden>
+<div class="tabs" role="tablist"><button class="tab" id="tMasuk" role="tab" aria-selected="true">Masuk</button><button class="tab" id="tDaftar" role="tab" aria-selected="false">Daftar</button></div>
+<form id="fMasuk"><fieldset><legend>Masuk ke akun Anda</legend>
+<label for="mEmail">Email</label><input id="mEmail" type="email" required autocomplete="email">
+<label for="mPass">Kata sandi</label><input id="mPass" type="password" required autocomplete="current-password">
+<div class="bar"><button>Masuk</button></div>
+<small>Belum punya akun? <a href="#" id="keDaftar">Daftar di sini</a></small></fieldset></form>
+<form id="fDaftar" hidden><fieldset><legend>Buat akun baru</legend>
+<label for="dNama">Nama</label><input id="dNama" required maxlength="80" autocomplete="name">
+<label for="dEmail">Email</label><input id="dEmail" type="email" required autocomplete="email">
+<label for="dPass">Kata sandi (min. 8 karakter)</label><input id="dPass" type="password" required minlength="8" autocomplete="new-password">
+<label for="dPass2">Ulangi kata sandi</label><input id="dPass2" type="password" required minlength="8" autocomplete="new-password">
+<div class="bar"><button>Daftar</button></div>
+<small>Akun baru perlu diaktifkan admin sebelum bisa membuat undangan. Sudah punya akun? <a href="#" id="keMasuk">Masuk di sini</a></small></fieldset></form>
+</div>
 </section>
 
 <section class="page" id="dash" hidden><div class="bar"><button id="baru">Buat undangan</button></div><div id="daftar"></div><div id="ucapan"></div></section>
-<section class="page" id="admin" hidden><h2>Pengguna</h2><div id="users"></div></section>
+<section class="page" id="admin" hidden>
+<div class="stats" id="stats"></div>
+<div id="kadaluarsa"></div>
+<div class="alat"><input id="cari" type="search" placeholder="Cari nama atau email" aria-label="Cari pengguna" autocomplete="off"><div class="chips" id="chips"></div></div>
+<div id="users"></div>
+</section>
+<div id="toast" role="status" hidden></div>
 
 <main id="editor" hidden>
 <div>
@@ -70,5 +90,6 @@
 <script src="js/read-excel-file.min.js"></script>
 <script src="js/tamu.js"></script>
 <script src="js/app.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
