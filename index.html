@@ -2,100 +2,31 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PinaUndangan</title>
+<meta name="description" content="Buat undangan digital untuk pernikahan, khitan, aqiqah, ulang tahun, dan acara lain.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Barlow+Condensed:wght@600;700&family=Bebas+Neue&family=Figtree:wght@400;500;600;700&family=Fredoka:wght@500;600&family=Great+Vibes&family=Italiana&family=Marcellus&family=Parisienne&family=Pinyon+Script&family=Yeseva+One&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="undangan.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#17402f">
+<meta name="theme-color" content="#154729">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
-<header><div><h1>PinaUndangan</h1><p id="who">Undangan digital untuk semua acara</p></div>
-<div class="bar" id="nav" hidden><button class="line" id="navU">Undangan</button><button class="line" id="navA" hidden>Kelola pengguna</button><button class="line" id="pasang" hidden>Pasang aplikasi</button><button class="line" id="out">Keluar</button></div></header>
-<p class="note" id="demo" hidden>Mode demo: data hanya tersimpan di browser ini, dan link tamu hanya bisa dibuka di browser ini. Isi js/config.js untuk dipakai sungguhan (lihat README).</p>
-<p class="note" id="msg" role="status" hidden></p>
-
-<section class="page" id="auth" hidden>
-<div id="demoBox" hidden><div class="bar"><button id="dA">Coba sebagai Admin</button><button class="line" id="dU">Coba sebagai Pengguna</button></div></div>
-<div id="authBox" hidden>
-<div class="tabs" role="tablist"><button class="tab" id="tMasuk" role="tab" aria-selected="true">Masuk</button><button class="tab" id="tDaftar" role="tab" aria-selected="false">Daftar</button></div>
-<form id="fMasuk"><fieldset><legend>Masuk ke akun Anda</legend>
-<label for="mEmail">Email</label><input id="mEmail" type="email" required autocomplete="email">
-<label for="mPass">Kata sandi</label><input id="mPass" type="password" required autocomplete="current-password">
-<div class="bar"><button>Masuk</button></div>
-<small>Belum punya akun? <a href="#" id="keDaftar">Daftar di sini</a></small></fieldset></form>
-<form id="fDaftar" hidden><fieldset><legend>Buat akun baru</legend>
-<label for="dNama">Nama</label><input id="dNama" required maxlength="80" autocomplete="name">
-<label for="dEmail">Email</label><input id="dEmail" type="email" required autocomplete="email">
-<label for="dPass">Kata sandi (min. 8 karakter)</label><input id="dPass" type="password" required minlength="8" autocomplete="new-password">
-<label for="dPass2">Ulangi kata sandi</label><input id="dPass2" type="password" required minlength="8" autocomplete="new-password">
-<div class="bar"><button>Daftar</button></div>
-<small>Biaya aktivasi <b id="hargaInfo">dibayar</b> setelah mendaftar (bayar lewat Saweria, lalu unggah bukti). Akun aktif setelah admin mengonfirmasi. Sudah punya akun? <a href="#" id="keMasuk">Masuk di sini</a></small></fieldset></form>
-</div>
-</section>
-
-<section class="page" id="bayar" hidden><div id="bayarBox"></div></section>
-<section class="page" id="dash" hidden><div class="bar"><button id="baru">Buat undangan</button></div><small id="jatah"></small><div id="bayarTambah"></div><div id="daftar"></div><div id="ucapan"></div></section>
-<section class="page" id="admin" hidden>
-<div class="stats" id="stats"></div>
-<div id="antre"></div>
-<div id="kadaluarsa"></div>
-<details class="user" id="pengaturan"><summary><span class="av">Rp</span><span class="nm"><b>Pengaturan pembayaran</b><small>Harga, link Saweria, dan petunjuk untuk pengguna</small></span></summary><div class="isi">
-<label for="pHarga">Harga (Rupiah)</label><input id="pHarga" type="number" min="0" step="1000">
-<label for="pUrl">Link Saweria</label><input id="pUrl" type="url" placeholder="https://saweria.co/nama-anda" maxlength="300">
-<label for="pPetunjuk">Petunjuk untuk pengguna</label><textarea id="pPetunjuk" rows="3" maxlength="1000" placeholder="Contoh: tulis email akun Anda di kolom pesan Saweria."></textarea>
-<div class="bar"><button id="pSimpan">Simpan pengaturan</button></div></div></details>
-<div class="alat"><input id="cari" type="search" placeholder="Cari nama atau email" aria-label="Cari pengguna" autocomplete="off"><div class="chips" id="chips"></div></div>
-<div id="users"></div>
-</section>
+<p class="note" id="demo" hidden>Mode demo: data hanya tersimpan di browser ini. Isi js/config.js untuk dipakai sungguhan (lihat README).</p>
+<div id="app"><p class="muat">Memuat…</p></div>
 <div id="toast" role="status" hidden></div>
-
-<main id="editor" hidden>
-<div>
-<fieldset><legend>Jenis &amp; tampilan</legend><label for="slug">Alamat undangan (huruf kecil, angka, tanda hubung)</label><input id="slug" maxlength="60" placeholder="khitan-fulan"><div class="g">
-<div><label for="jenis">Jenis acara</label><select id="jenis"></select></div>
-<div><label for="tema">Warna</label><select id="tema"><option value="emas">Krem emas</option><option value="hijau">Hijau</option><option value="biru">Biru</option><option value="pink">Merah muda</option><option value="malam">Malam</option></select></div>
-<div><label for="zona">Zona waktu</label><select id="zona"><option>WIB</option><option>WITA</option><option>WIT</option></select></div></div>
-<small>Mengganti jenis acara akan mengisi ulang judul, teks, dan nama sesi dengan contoh.</small></fieldset>
-<fieldset><legend>Isi undangan</legend>
-<label for="judul">Judul</label><input id="judul">
-<label for="nama">Nama utama (pengantin, anak, atau nama acara)</label><input id="nama">
-<label for="detail">Keterangan (nama orang tua, putra ke-, dll.)</label><textarea id="detail" rows="3"></textarea>
-<label for="pembuka">Kalimat pembuka</label><textarea id="pembuka" rows="4"></textarea>
-<label for="penutup">Kalimat penutup</label><textarea id="penutup" rows="3"></textarea>
-<label for="pengundang">Yang mengundang</label><input id="pengundang"></fieldset>
-<fieldset><legend>Waktu &amp; tempat</legend><div id="acara"></div><div class="bar"><button class="line" id="addA">Tambah sesi acara</button></div></fieldset>
-<fieldset><legend>Foto &amp; musik</legend>
-<label for="foto">Foto utama</label><input type="file" id="foto" accept="image/*">
-<label for="galeri">Galeri (maks. 12 foto)</label><input type="file" id="galeri" accept="image/*" multiple>
-<label for="musik">Musik MP3 (maks. 15 MB)</label><input type="file" id="musik" accept="audio/*">
-<div class="bar"><button class="line" id="clr">Hapus foto &amp; musik</button></div><small id="media"></small></fieldset>
-<fieldset><legend>Amplop digital (opsional)</legend><div id="rek"></div><div class="bar"><button class="line" id="addR">Tambah rekening / e-wallet</button></div>
-<label for="alamatKado">Alamat kirim kado</label><textarea id="alamatKado" rows="2"></textarea></fieldset>
-<fieldset><legend>Simpan &amp; bagikan</legend><div class="bar"><button id="save">Simpan</button><button class="line" id="back">Kembali</button></div><small id="status" role="status"></small></fieldset>
-<fieldset><legend>Template pesan WhatsApp</legend><label for="pesanWA">Isi pesan. Kode yang diganti otomatis: {tamu} {nama} {judul} {pengundang} {link} {acara} {tanggal} {waktu} {lokasi} {peta}</label><textarea id="pesanWA" rows="16"></textarea><div class="bar"><button type="button" class="line" id="resetWA">Pakai template bawaan</button></div><small>{acara} memuat semua sesi (tanggal, jam, tempat, link peta) dari bagian Waktu &amp; tempat. {tanggal}, {waktu}, {lokasi} memuat sesi pertama saja.</small><small>Klik Simpan setelah mengubah, lalu pesan di daftar link tamu ikut berubah.</small></fieldset>
-<fieldset><legend>Daftar tamu &amp; kirim WhatsApp</legend>
-<p class="note" id="tamuNote" style="margin-top:0">Simpan undangan dulu, lalu daftar tamu bisa diisi.</p>
-<div id="tamuKerja" hidden>
-<label for="berkas">Unggah daftar tamu (Excel .xlsx atau CSV)</label><input type="file" id="berkas" accept=".xlsx,.csv,.txt">
-<small>Kolom pertama Nama, kolom kedua Nomor WA (boleh kosong). Baris judul boleh ada. <a id="contoh" download="contoh-daftar-tamu.csv" href="#">Unduh contoh</a></small>
-<label for="tamu">Atau ketik, satu per baris: Nama, 0812xxxx</label><textarea id="tamu" rows="3"></textarea>
-<div class="bar"><button type="button" class="line" id="tambah">Tambahkan ke daftar</button></div>
-<small id="infoTamu" role="status"></small>
-<p id="ringkas" style="margin-top:12px;font-weight:700"></p>
-<div class="bar"><button type="button" id="berikut">Kirim berikutnya</button><button type="button" class="line" id="resetS">Tandai semua belum terkirim</button><button type="button" class="line bahaya" id="hapusSemua">Hapus daftar</button></div>
-<small>Tiap klik membuka satu chat WhatsApp dengan pesan sudah terisi. Anda tinggal menekan kirim di WhatsApp. Status tersimpan di browser ini.</small>
-<div id="links"></div>
-</div></fieldset>
-</div>
-<aside><iframe id="pv" title="Pratinjau undangan"></iframe></aside>
-</main>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <script src="js/config.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/store.js"></script>
 <script src="js/read-excel-file.min.js"></script>
 <script src="js/tamu.js"></script>
+<script src="js/hiasan.js"></script>
+<script src="js/templat.js"></script>
+<script src="js/dasar.js"></script>
+<script src="js/undangan.js"></script>
 <script src="js/app.js"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>

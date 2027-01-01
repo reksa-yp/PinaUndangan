@@ -32,7 +32,7 @@
       async list() {
         const d = load(), u = me(d);
         return d.undangan.filter(x => u.role === 'admin' || x.owner === u.id).map(x => ({
-          id:x.id, slug:x.slug, owner:x.owner, judul:x.data.judul, nama:x.data.nama, acara:x.data.acara, created_at:x.created_at,
+          id:x.id, slug:x.slug, owner:x.owner, data:x.data, created_at:x.created_at,
           pemilik:d.users.find(p => p.id === x.owner)?.email }));
       },
       async get(id) { return load().undangan.find(x => x.id === id); },
@@ -62,6 +62,7 @@
         const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
         d.bayar.push({id:'b'+Date.now(), user_id:d.me, jumlah:d.set.harga, bukti:url, status:'menunggu', catatan:null, created_at:new Date().toISOString()}); put(d);
       },
+      async riwayatPembayaran() { const d = load(); return d.bayar.filter(b => b.status !== 'menunggu').reverse().map(b => ({...b, pemilik:d.users.find(u => u.id === b.user_id)})); },
       async antrePembayaran() { const d = load(); return d.bayar.filter(b => b.status === 'menunggu').map(b => ({...b, url:b.bukti, pemilik:d.users.find(u => u.id === b.user_id)})); },
       async setujui(id) {
         const d = load(), b = d.bayar.find(x => x.id === id), u = d.users.find(x => x.id === b.user_id);
@@ -69,13 +70,14 @@
       },
       async tolak(id, catatan) { const d = load(), b = d.bayar.find(x => x.id === id); b.status = 'ditolak'; b.catatan = (catatan || '').trim() || null; put(d); },
       async setUser(id, patch) { const d = load(); Object.assign(d.users.find(u => u.id === id), patch); put(d); },
-      async ucapanList(id) { return load().ucapan.filter(x => x.undangan_id === id).reverse(); },
+      async ucapanList(id) { return load().ucapan.filter(x => x.undangan_id === id).map(x => ({tampil:true, ...x})).reverse(); },
+      async tampilUcapan(id, tampil) { const d = load(); d.ucapan.find(x => x.id === id).tampil = tampil; put(d); },
       async hapusUcapan(id) { const d = load(); d.ucapan = d.ucapan.filter(x => x.id !== id); put(d); },
       async publik(slug) {
         const d = load(), x = d.undangan.find(x => x.slug === slug);
         return x && d.users.find(u => u.id === x.owner)?.aktif ? x.data : null;
       },
-      async ucapanPublik(slug) { const d = load(), x = d.undangan.find(x => x.slug === slug); return d.ucapan.filter(c => c.undangan_id === x?.id).reverse(); },
+      async ucapanPublik(slug) { const d = load(), x = d.undangan.find(x => x.slug === slug); return d.ucapan.filter(c => c.undangan_id === x?.id && c.tampil !== false).reverse(); },
       async kirim(slug, w) { const d = load(), x = d.undangan.find(x => x.slug === slug); d.ucapan.push({...w, id:Date.now(), undangan_id:x.id}); put(d); }
     };
     return;
@@ -135,10 +137,13 @@
       return data;
     },
     async logout() { await sb.auth.signOut(); },
-    async list() {
-      const rows = cek(await sb.from('undangan').select('id,slug,owner,created_at,judul:data->>judul,nama:data->>nama,acara:data->acara').order('created_at', {ascending:false}));
-      const p = cek(await sb.from('profiles').select('id,email'));
-      return rows.map(r => ({...r, pemilik:p.find(x => x.id === r.owner)?.email}));
+    // Pengguna memuat undangannya sendiri secara lengkap. Admin hanya memuat ringkasannya; isi lengkap diambil saat dibuka.
+    async list(penuh) {
+      const {data:{session}} = await sb.auth.getSession();
+      if (!session) throw new Error('Sesi habis. Masuk lagi.');
+      if (penuh) return cek(await sb.from('undangan').select('id,slug,owner,created_at,data').eq('owner', session.user.id).order('created_at', {ascending:false}));
+      const rows = cek(await sb.from('undangan').select('id,slug,owner,created_at,judul:data->>judul,nama:data->>nama,jenis:data->>jenis,tema:data->>tema,tpl:data->>tpl,acara:data->acara').order('created_at', {ascending:false}));
+      return rows.map(({id, slug, owner, created_at, tpl, ...d}) => ({id, slug, owner, created_at, data:{...d, ...(tpl ? {tpl} : {})}, ringkas:true}));
     },
     async get(id) { return cek(await sb.from('undangan').select('id,slug,data').eq('id', id).single()); },
     async save({id, slug, data}) {
@@ -183,10 +188,17 @@
       const {data:ttd} = await sb.storage.from('bukti').createSignedUrls(rows.map(r => r.bukti), 900);
       return rows.map(r => ({...r, pemilik:p.find(x => x.id === r.user_id), url:ttd?.find(t => t.path === r.bukti)?.signedUrl || ''}));
     },
+    async riwayatPembayaran() {
+      const rows = cek(await sb.from('pembayaran').select('id,user_id,jumlah,status,catatan,diputuskan_at').neq('status', 'menunggu').order('diputuskan_at', {ascending:false}).limit(15));
+      if (!rows.length) return [];
+      const p = cek(await sb.from('profiles').select('id,email,nama').in('id', rows.map(r => r.user_id)));
+      return rows.map(r => ({...r, pemilik:p.find(x => x.id === r.user_id)}));
+    },
     async setujui(id) { cek(await sb.rpc('setujui_pembayaran', {p_id:id})); },
     async tolak(id, catatan) { cek(await sb.rpc('tolak_pembayaran', {p_id:id, p_catatan:catatan || ''})); },
     async setUser(id, patch) { cek(await sb.from('profiles').update(patch).eq('id', id).select('id').single()); },
     async ucapanList(id) { return cek(await sb.from('ucapan').select('*').eq('undangan_id', id).order('id', {ascending:false})); },
+    async tampilUcapan(id, tampil) { cek(await sb.from('ucapan').update({tampil}).eq('id', id).select('id').single()); },
     async hapusUcapan(id) { cek(await sb.from('ucapan').delete().eq('id', id).select('id').single()); },
     async publik(slug) { return cek(await sb.rpc('lihat_undangan', {p_slug:slug})); },
     async ucapanPublik(slug) { return cek(await sb.rpc('daftar_ucapan', {p_slug:slug})); },
