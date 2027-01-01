@@ -2,7 +2,7 @@
 
 Undangan digital (khitan, pernikahan, aqiqah, ulang tahun, dan acara lain) yang jalan di GitHub Pages.
 
-Alamat: https://reksa-yp.github.io/PinaUndangan/
+Alamat: https://pinaundangan.hdt-bersama.web.id/
 
 ## Hak akses
 | Peran | Bisa |
