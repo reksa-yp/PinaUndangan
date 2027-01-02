@@ -224,3 +224,7 @@ input[type=file]::file-selector-button{min-height:40px;padding:6px 16px;margin-r
 .adm .me{margin-top:auto}.side .pasang{margin:0 16px;color:#fff;text-align:left;padding:0}
 @media(max-width:940px){.side .pasang{display:none}.edit .stage .ph{height:min(600px,calc(100vh - 210px))}}
 .kunci{background:var(--yp);border-radius:22px;padding:16px 20px;margin-bottom:16px}
+/* rating */
+.bintang{display:flex;justify-content:center;gap:4px;border:0;padding:0;margin:0 0 14px}.bintang label{position:relative;width:52px;height:52px;display:grid;place-items:center;cursor:pointer}.bintang input{position:absolute;opacity:0;width:1px;height:1px}.bintang span{width:40px;height:40px;background:var(--ln);clip-path:polygon(50% 4%,62% 36%,97% 38%,70% 59%,79% 93%,50% 73%,21% 93%,30% 59%,3% 38%,38% 36%)}.bintang .on span{background:var(--y)}.bintang label:has(:focus-visible){outline:2px solid var(--g);border-radius:10px}
+#fNilai input:disabled{opacity:.5}#fNilai .anon{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400;margin:4px 0 0}#fNilai .anon input{width:20px;height:20px;accent-color:#23804a}#fNilai .st{margin:0 0 12px;min-height:1.5em;font-weight:600}#fNilai .row .b{flex:1}
+.side .nilai{color:#fff;text-align:left;padding:0;margin:0 16px}@media(max-width:940px){.side .nilai{grid-column:2;grid-row:1;justify-self:end;margin:0 14px 0 0}}

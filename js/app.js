@@ -55,8 +55,43 @@ function tanya(judul, isi, tombol) {
 }
 const yakin = (b, label = 'Yakin? Klik lagi') => { if (b.dataset.ok) return true; b.dataset.ok = 1; const s = b.textContent; b.textContent = label; setTimeout(() => { delete b.dataset.ok; if (b.isConnected) b.textContent = s; }, 4000); return false; };
 
+/* ---------- rating untuk situs ASKER ----------
+   Hanya pembuat undangan yang diajak, tidak pernah tamu (u.html) atau admin: 3 hari setelah undangan pertamanya dibuat,
+   lalu tiap 3 hari sampai akunnya menilai. Satu akun satu rating. Kodenya sidik dari id akun; id dan emailnya tidak dikirim. */
+const NILAI = 'https://pinapdf-donasi.reksayp.workers.dev', HARI3 = 3 * 864e5, lsN = {g:k => { try { return localStorage.getItem(k); } catch (x) { return null; } }, s:(k, v) => { try { localStorage.setItem(k, v); } catch (x) {} }};
+const kunciN = () => 'pinaundangan-nilai-' + S.me.id, bolehNilai = () => !!S.me?.aktif && S.me.role !== 'admin';
+async function kodeN() { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('PinaUndangan nilai ' + S.me.id))), a = [...h].slice(0, 8).map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join(''); return `UNDG-${a.slice(0, 4)}-${a.slice(4)}`; }
+const tundaN = () => lsN.s(kunciN(), Date.now() + HARI3);
+async function ajakNilai() {
+  if (!bolehNilai() || S.lihat !== 'undangan' || $('dlg').open) return; const s = lsN.g(kunciN()), awal = Math.min(...S.inv.filter(x => !x.draf && x.dibuat).map(x => +new Date(x.dibuat)));
+  if (s === 'sudah' || Date.now() < (+s || awal + HARI3)) return;
+  if (!Store.demo) try { const r = await fetch(`${NILAI}/sudah?kode=${await kodeN()}`, {cache:'no-store'}); if (!r.ok) return; if ((await r.json()).ok) return lsN.s(kunciN(), 'sudah'); } catch (x) { return; } // tanpa internet: lain kali saja
+  if (bolehNilai() && S.lihat === 'undangan' && !$('dlg').open) nilaiApp();
+}
+function nilaiApp() {
+  const d = $('dlg'), sudah = lsN.g(kunciN()) === 'sudah'; d.onclose = null; d.onclick = ev => { if (ev.target.closest('[data-v=batal]')) d.close(); };
+  if (sudah) { d.innerHTML = '<h2 id="dlgT">Beri rating PinaUndangan</h2><p>Akun ini sudah memberi rating. Terima kasih!</p><div class="row"><button class="b y" data-v="batal">Tutup</button></div>'; return d.showModal(); }
+  tundaN(); let bintang = 0;
+  d.innerHTML = `<form id="fNilai" novalidate><h2 id="dlgT">Beri rating PinaUndangan</h2><p>Bagaimana PinaUndangan menurut Anda? Rating dan ulasan langsung tampil di situs ASKER.</p>
+  <fieldset class="bintang" aria-label="Jumlah bintang">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="bintang" value="${n}" aria-label="${n} dari 5 bintang"><span></span></label>`).join('')}</fieldset>
+  <div class="f"><label for="nNama">Nama</label><input id="nNama" maxlength="40" autocomplete="off"><label class="anon"><input type="checkbox" id="nAnon"> Kirim sebagai anonim</label></div>
+  <div class="f"><label for="nUlas">Ulasan (boleh kosong)</label><textarea id="nUlas" rows="3" maxlength="600"></textarea></div><p class="st" id="nSt" role="status"></p>
+  <div class="row"><button type="button" class="b" data-v="batal">Nanti saja</button><button class="b y">Kirim</button></div></form>`;
+  const f = $('fNilai'), kata = t => { $('nSt').textContent = t; };
+  f.onchange = ev => { if (ev.target.name === 'bintang') { bintang = +ev.target.value; f.querySelectorAll('.bintang label').forEach((l, i) => l.classList.toggle('on', i < bintang)); } if (ev.target.id === 'nAnon') $('nNama').disabled = ev.target.checked; kata(''); };
+  f.onsubmit = async ev => {
+    ev.preventDefault(); ev.stopPropagation(); const anonim = $('nAnon').checked, nama = $('nNama').value.trim(), b = f.querySelector('.b.y');
+    if (!bintang) return kata('Pilih jumlah bintang dulu.'); if (!anonim && !nama) { $('nNama').focus(); return kata('Isi nama, atau pilih kirim sebagai anonim.'); }
+    if (Store.demo) { d.close(); return toast('Mode demo: rating tidak dikirim.'); }
+    b.disabled = true; kata('Mengirim…'); let r, j = {}; try { r = await fetch(NILAI + '/nilai', {method:'POST', body:JSON.stringify({perangkat:await kodeN(), bintang, anonim, nama:anonim ? '' : nama, ulasan:$('nUlas').value})}); j = await r.json(); } catch (x) {} b.disabled = false;
+    if (r?.ok || j.error === 'sudah') { lsN.s(kunciN(), 'sudah'); d.close(); return toast(r.ok ? 'Terima kasih! Rating Anda sudah tampil di situs ASKER.' : 'Akun ini sudah memberi rating. Terima kasih!'); }
+    kata({link:'Ulasan tidak boleh memuat link.', nama:'Nama ini tidak bisa dipakai. Ganti nama, atau pilih anonim.', 'terlalu sering':'Terlalu banyak rating dari jaringan ini. Coba lagi satu jam lagi.'}[j.error] || 'Belum terkirim. Cek koneksi internet, lalu coba lagi.');
+  };
+  d.showModal();
+}
+
 /* ---------- memuat data ---------- */
-const jadi = r => ({id:r.id, slug:r.slug, owner:r.owner, d:rapi(r.data), ringkas:!!r.ringkas, tamu:muatTamu(r.id), ucapan:[]});
+const jadi = r => ({id:r.id, slug:r.slug, owner:r.owner, dibuat:r.created_at, d:rapi(r.data), ringkas:!!r.ringkas, tamu:muatTamu(r.id), ucapan:[]});
 const muatTamu = id => Tamu.muat(id).map(t => ({...t, id:t.id || acakId()}));
 const simpanTamu = x => Tamu.simpan(x.id, x.tamu);
 async function lengkapi(x) { // admin: isi lengkap diambil saat dibuka
@@ -241,7 +276,7 @@ function gambar(baru) {
   if (!inv()) S.pilih = S.inv[0]?.id || null;
   if (['ubah', 'tamu', 'ucapan'].includes(S.lihat) && !inv()) S.lihat = punya[ad ? 2 : 0];
   const akt = ad && ['ubah', 'tamu', 'ucapan'].includes(S.lihat) ? 'semua' : ['ubah', 'bayar'].includes(S.lihat) && S.me.aktif ? 'undangan' : S.lihat;
-  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand">${logo}</div><nav aria-label="Menu">${nav().map(([k, i, l, n]) => `<button class="nv" id="nv-${k}" data-a="ke" data-v="${k}" ${akt === k ? 'aria-current="page"' : ''}>${I(i)}${l}${n ? `<b>${n}</b>` : ''}</button>`).join('')}</nav><div class="me"><span><b>${e(nmU(S.me))}</b><small>${e(S.me.email || '')}</small></span><button class="teks" data-a="keluar">Keluar</button></div>${pasang && ad ? '<button class="teks pasang" data-a="pasang">Pasang aplikasi admin</button>' : ''}</aside><main id="view" class="${baru ? 'masuk' : ''}">${V[S.lihat]()}</main></div>`;
+  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand">${logo}</div><nav aria-label="Menu">${nav().map(([k, i, l, n]) => `<button class="nv" id="nv-${k}" data-a="ke" data-v="${k}" ${akt === k ? 'aria-current="page"' : ''}>${I(i)}${l}${n ? `<b>${n}</b>` : ''}</button>`).join('')}</nav><div class="me"><span><b>${e(nmU(S.me))}</b><small>${e(S.me.email || '')}</small></span><button class="teks" data-a="keluar">Keluar</button></div>${bolehNilai() ? '<button class="teks nilai" data-a="nilaiApp">Beri rating</button>' : ''}${pasang && ad ? '<button class="teks pasang" data-a="pasang">Pasang aplikasi admin</button>' : ''}</aside><main id="view" class="${baru ? 'masuk' : ''}">${V[S.lihat]()}</main></div>`;
   segarHP(); if (y && $('hp')) $('hp').querySelector('.isi').scrollTop = y;
   if (id && $(id)) { $(id).focus({preventScroll:true}); if (a != null) try { $(id).setSelectionRange(a, a); } catch (x) {} }
   if (det) app.querySelector('details')?.setAttribute('open', '');
@@ -266,7 +301,7 @@ function tambahTamu(baru) {
 const A = {
   demo:async d => { await Store.masukDemo(d.i); await mulai(); }, ke:d => ke(d.v), auth:d => { simpanAuth(); authTab = d.i; gambar(); },
   keluar:async () => { if (S.lihat === 'ubah' && !(await tinggalkan())) return; await jalankanTundaan(); await Store.logout(); S.me = null; S.inv = []; S.users = []; S.antre = []; S.putusan = []; S.bayar = []; S.pilih = null; authTab = 'masuk'; authIsi = {}; gambar(); scrollTo(0, 0); },
-  urung:() => { const t = tundaan; if (!t) return; tundaan = null; clearTimeout(t.jam); $('toast').hidden = true; t.kembalikan(); gambar(); },
+  nilaiApp, urung:() => { const t = tundaan; if (!t) return; tundaan = null; clearTimeout(t.jam); $('toast').hidden = true; t.kembalikan(); gambar(); },
   pasang:async () => { if (!pasang) return; pasang.prompt(); await pasang.userChoice.catch(() => {}); pasang = null; gambar(); },
   segar:async () => { await jalankanTundaan(); await muat(); gambar(); toast('Data terbaru sudah dimuat'); },
   cekStatus:async () => { const l = S.me.aktif, k = S.me.kuota; await muat(); if (S.me.aktif && (!l || S.me.kuota > k)) { S.lihat = 'undangan'; toast('Pembayaran disetujui. Silakan buat undangan.'); } else toast(menunggu() ? 'Masih menunggu konfirmasi admin' : 'Status diperbarui'); gambar(true); },
@@ -370,7 +405,7 @@ document.addEventListener('submit', ev => {
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); pasang = ev; if (S.me && admin() && S.lihat !== 'ubah') gambar(); });
 async function mulai() {
   try { await muat(); } catch (x) { app.innerHTML = '<div class="muat"><p>Data gagal dimuat. Periksa koneksi, lalu muat ulang halaman.</p></div>'; throw x; }
-  S.lihat = admin() ? 'cek' : 'undangan'; gambar(true);
+  S.lihat = admin() ? 'cek' : 'undangan'; gambar(true); setTimeout(ajakNilai, 1500);
 }
 coba(mulai);
 }

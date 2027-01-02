@@ -55,6 +55,10 @@ Satu pembayaran memberi **1 undangan**. Pengguna yang jatahnya habis bisa membay
 
 Link Saweria awalnya `https://saweria.co/reksayp` (sama seperti PinaPos). Harga, link, dan petunjuk bayar bisa diubah di console admin, menu **Harga**. Foto bukti disimpan di bucket privat `bukti`, hanya bisa dilihat pemiliknya dan admin, dan ikut terhapus saat pengguna dihapus.
 
+## Rating di situs ASKER
+
+Pembuat undangan diajak memberi rating 3 hari setelah undangan pertamanya dibuat, lalu tiap 3 hari sampai akunnya menilai. Ada juga tombol **Beri rating** di menu. Tamu dan admin tidak pernah diajak. Rating dikirim ke server ASKER dan langsung tampil di situs ASKER; balas atau hapus lewat ASKER Admin. Satu akun satu rating.
+
 ## Aplikasi admin di Android
 
 Buka alamat situs di Chrome Android dengan akun admin, lalu pilih menu Chrome, **Tambahkan ke layar utama**. Aplikasinya langsung membuka konsol admin. Ini aplikasi web (PWA), jadi pembaruan dari GitHub langsung terpakai tanpa memasang ulang.
